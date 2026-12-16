@@ -1,6 +1,6 @@
 # Data Dash
 
-A Three.js infinite runner where a tiny dinosaur jumps over common data types before the queue overwhelms the system.
+A Three.js infinite runner. Help Jerry jump over files on a causeway through a tropical valley. Each file cleared earns 100 points. The third collision ends the run.
 
 Play it at [damonsearle.github.io/Experiments](https://damonsearle.github.io/Experiments/).
 
@@ -11,15 +11,13 @@ npm install
 npm run dev
 ```
 
-Use Space, W, or Arrow Up to jump. Press P to pause. Touch and pointer controls are supported.
+Press Space, W or Arrow Up to start and jump. You can also tap or click the game. Press P or use the pause button to pause and resume. The game saves your best score in this browser when the run ends.
 
-## Wetland scenery
+## Graphics
 
-The runner passes through layered forest, mossy shorelines, water channels,
-lily pads, fallen timber, mushrooms, and overgrown server gateways. Near banks
-scroll with the files; distant forest and hills move more slowly for depth.
-Fireflies and water rings animate while the game is active.
+- `src/scenery.js` draws the sunset valley, animated lagoon, scrolling palms, foreground foliage and illuminated bridge. The deck scrolls at the same speed as the files.
+- `src/jerry.js` loads the shared rig from `../shared/jerry` and adds a contact shadow. `src/main.js` controls lighting, camera framing and the idle, run and jump poses.
+- `src/files.js` builds reusable file meshes and instanced particles for jumps, landings, hits and clears.
+- `src/art` holds the WebP title, landscape and transparent palm strip. Vite bundles the images and character for deployment under `/Experiments/`.
 
-`src/scenery.js` reuses Data Swamp's geometry helpers, textured stone platforms,
-and timber decking. Decorative terrain remains outside the jumping lane and
-is batched by material. Touch devices receive fewer plants and particles.
+Use `npm run build` to produce the release in `dist`.

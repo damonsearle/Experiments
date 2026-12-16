@@ -1,16 +1,27 @@
 import * as THREE from 'three';
-import { createJerry as createSharedJerry, showJerryLoading } from '../../shared/jerry/jerry.js';
+import { createJerry as createSharedJerry } from '../../shared/jerry/jerry.js';
 
 export function createJerry(scene) {
   const jerry = createSharedJerry();
   jerry.group.position.set(-2.9, 0, 0);
-  // Preserve Data Dash's warm character fill under its lime stage lighting.
-  const fill = new THREE.PointLight(0xffd2a0, 30, 9, 2);
-  fill.position.set(2.8, 2.6, 3);
-  const wrap = new THREE.PointLight(0xffb070, 12, 7, 2);
-  wrap.position.set(-1.2, 1.8, -2.4);
-  jerry.group.add(fill, wrap);
   scene.add(jerry.group);
-  showJerryLoading(jerry);
+
+  // Soft contact beneath the feet, including when the sun casts a long shadow.
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const context = canvas.getContext('2d');
+  const gradient = context.createRadialGradient(64,64,0,64,64,64);
+  gradient.addColorStop(0, '#04072b');
+  gradient.addColorStop(.44, '#050c29ab');
+  gradient.addColorStop(1, '#02052a00');
+  context.fillStyle = gradient;
+  context.fillRect(0,0,128,128);
+  const contact = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.9), new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false,
+  }));
+  contact.rotation.x = -Math.PI/2;
+  contact.position.set(jerry.group.position.x, -.005, 0);
+  scene.add(contact);
+  jerry.contact = contact;
   return jerry;
 }
