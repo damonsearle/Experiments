@@ -1,0 +1,249 @@
+{
+  "revision": 7,
+  "frames": {
+    "1": {
+      "Jerry_Rounded_frames.R": {
+        "collisions": {},
+        "clearance": 0.008917,
+        "nearest": "Jerry_Beak"
+      },
+      "Jerry_Frame_pin.R": {
+        "collisions": {},
+        "clearance": 0.073024,
+        "nearest": "Jerry_Upper_lid.R"
+      },
+      "Jerry_Temple_band.R": {
+        "collisions": {},
+        "clearance": 0.034842,
+        "nearest": "Jerry_Cranium"
+      },
+      "Jerry_Hinge.R": {
+        "collisions": {},
+        "clearance": 0.082673,
+        "nearest": "Jerry_Socket.R"
+      },
+      "Jerry_Rounded_frames.L": {
+        "collisions": {},
+        "clearance": 0.008901,
+        "nearest": "Jerry_Beak"
+      },
+      "Jerry_Frame_pin.L": {
+        "collisions": {},
+        "clearance": 0.073047,
+        "nearest": "Jerry_Upper_lid.L"
+      },
+      "Jerry_Temple_band.L": {
+        "collisions": {},
+        "clearance": 0.034842,
+        "nearest": "Jerry_Cranium"
+      },
+      "Jerry_Hinge.L": {
+        "collisions": {},
+        "clearance": 0.082673,
+        "nearest": "Jerry_Socket.L"
+      },
+      "Jerry_Broad_bridge": {
+        "collisions": {},
+        "clearance": 0.01496,
+        "nearest": "Jerry_Beak"
+      }
+    },
+    "23": {
+      "Jerry_Rounded_frames.R": {
+        "collisions": {},
+        "clearance": 0.008916,
+        "nearest": "Jerry_Beak"
+      },
+      "Jerry_Frame_pin.R": {
+        "collisions": {},
+        "clearance": 0.073024,
+        "nearest": "Jerry_Upper_lid.R"
+      },
+      "Jerry_Temple_band.R": {
+        "collisions": {},
+        "clearance": 0.034842,
+        "nearest": "Jerry_Cranium"
+      },
+      "Jerry_Hinge.R": {
+        "collisions": {},
+        "clearance": 0.082673,
+        "nearest": "Jerry_Socket.R"
+      },
+      "Jerry_Rounded_frames.L": {
+        "collisions": {},
+        "clearance": 0.008901,
+        "nearest": "Jerry_Beak"
+      },
+      "Jerry_Frame_pin.L": {
+        "collisions": {},
+        "clearance": 0.073047,
+        "nearest": "Jerry_Upper_lid.L"
+      },
+      "Jerry_Temple_band.L": {
+        "collisions": {},
+        "clearance": 0.034842,
+        "nearest": "Jerry_Cranium"
+      },
+      "Jerry_Hinge.L": {
+        "collisions": {},
+        "clearance": 0.082673,
+        "nearest": "Jerry_Socket.L"
+      },
+      "Jerry_Broad_bridge": {
+        "collisions": {},
+        "clearance": 0.01496,
+        "nearest": "Jerry_Beak"
+      }
+    },
+    "45": {
+      "Jerry_Rounded_frames.R": {
+        "collisions": {},
+        "clearance": 0.008917,
+        "nearest": "Jerry_Beak"
+      },
+      "Jerry_Frame_pin.R": {
+        "collisions": {},
+        "clearance": 0.073024,
+        "nearest": "Jerry_Upper_lid.R"
+      },
+      "Jerry_Temple_band.R": {
+        "collisions": {},
+        "clearance": 0.034842,
+        "nearest": "Jerry_Cranium"
+      },
+      "Jerry_Hinge.R": {
+        "collisions": {},
+        "clearance": 0.082673,
+        "nearest": "Jerry_Socket.R"
+      },
+      "Jerry_Rounded_frames.L": {
+        "collisions": {},
+        "clearance": 0.008901,
+        "nearest": "Jerry_Beak"
+      },
+      "Jerry_Frame_pin.L": {
+        "collisions": {},
+        "clearance": 0.073047,
+        "nearest": "Jerry_Upper_lid.L"
+      },
+      "Jerry_Temple_band.L": {
+        "collisions": {},
+        "clearance": 0.034842,
+        "nearest": "Jerry_Cranium"
+      },
+      "Jerry_Hinge.L": {
+        "collisions": {},
+        "clearance": 0.082673,
+        "nearest": "Jerry_Socket.L"
+      },
+      "Jerry_Broad_bridge": {
+        "collisions": {},
+        "clearance": 0.01496,
+        "nearest": "Jerry_Beak"
+      }
+    },
+    "68": {
+      "Jerry_Rounded_frames.R": {
+        "collisions": {},
+        "clearance": 0.008916,
+        "nearest": "Jerry_Beak"
+      },
+      "Jerry_Frame_pin.R": {
+        "collisions": {},
+        "clearance": 0.073024,
+        "nearest": "Jerry_Upper_lid.R"
+      },
+      "Jerry_Temple_band.R": {
+        "collisions": {},
+        "clearance": 0.034842,
+        "nearest": "Jerry_Cranium"
+      },
+      "Jerry_Hinge.R": {
+        "collisions": {},
+        "clearance": 0.082673,
+        "nearest": "Jerry_Socket.R"
+      },
+      "Jerry_Rounded_frames.L": {
+        "collisions": {},
+        "clearance": 0.008901,
+        "nearest": "Jerry_Beak"
+      },
+      "Jerry_Frame_pin.L": {
+        "collisions": {},
+        "clearance": 0.073047,
+        "nearest": "Jerry_Upper_lid.L"
+      },
+      "Jerry_Temple_band.L": {
+        "collisions": {},
+        "clearance": 0.034842,
+        "nearest": "Jerry_Cranium"
+      },
+      "Jerry_Hinge.L": {
+        "collisions": {},
+        "clearance": 0.082673,
+        "nearest": "Jerry_Socket.L"
+      },
+      "Jerry_Broad_bridge": {
+        "collisions": {},
+        "clearance": 0.01496,
+        "nearest": "Jerry_Beak"
+      }
+    },
+    "90": {
+      "Jerry_Rounded_frames.R": {
+        "collisions": {},
+        "clearance": 0.008917,
+        "nearest": "Jerry_Beak"
+      },
+      "Jerry_Frame_pin.R": {
+        "collisions": {},
+        "clearance": 0.073024,
+        "nearest": "Jerry_Upper_lid.R"
+      },
+      "Jerry_Temple_band.R": {
+        "collisions": {},
+        "clearance": 0.034842,
+        "nearest": "Jerry_Cranium"
+      },
+      "Jerry_Hinge.R": {
+        "collisions": {},
+        "clearance": 0.082673,
+        "nearest": "Jerry_Socket.R"
+      },
+      "Jerry_Rounded_frames.L": {
+        "collisions": {},
+        "clearance": 0.008901,
+        "nearest": "Jerry_Beak"
+      },
+      "Jerry_Frame_pin.L": {
+        "collisions": {},
+        "clearance": 0.073047,
+        "nearest": "Jerry_Upper_lid.L"
+      },
+      "Jerry_Temple_band.L": {
+        "collisions": {},
+        "clearance": 0.034842,
+        "nearest": "Jerry_Cranium"
+      },
+      "Jerry_Hinge.L": {
+        "collisions": {},
+        "clearance": 0.082673,
+        "nearest": "Jerry_Socket.L"
+      },
+      "Jerry_Broad_bridge": {
+        "collisions": {},
+        "clearance": 0.01496,
+        "nearest": "Jerry_Beak"
+      }
+    }
+  },
+  "export": {
+    "triangles": 117598,
+    "bones": 24,
+    "animations": [
+      "Jerry_Idle"
+    ],
+    "embedded_images": 4,
+    "bytes": 26438180
+  }
+}

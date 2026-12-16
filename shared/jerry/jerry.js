@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 
 // Vite emits this asset into each game's build, including nested Pages deployments.
-export const JERRY_MODEL_URL = new URL('./Jerry_Game_Rev6.glb', import.meta.url).href;
+export const JERRY_MODEL_URL = new URL('./Jerry_Game_Rev7.glb', import.meta.url).href;
 let assetPromise;
 const loadAsset = () => assetPromise ??= new GLTFLoader().loadAsync(JERRY_MODEL_URL)
   .catch(error => { assetPromise = undefined; throw error; });
@@ -58,7 +58,7 @@ export function createJerry({ height = 3.6 } = {}) {
     bind('propeller', y, () => rig.propeller.rotation.y);
     const bounds = new THREE.Box3().setFromObject(model, true);
     const scale = height / (bounds.max.y - bounds.min.y);
-    // Blender -Y becomes glTF +Z. Both games expect +X forward and soles on Y=0.
+    // Blender -Y becomes glTF +Z. The games expect +X forward and soles on Y=0.
     const visual = new THREE.Group();
     visual.rotation.y = Math.PI / 2;
     visual.scale.setScalar(scale);

@@ -1,13 +1,26 @@
 # Shared Jerry
 
-Both games import `jerry.js` here through their small local adapters. `Jerry_Game_Rev6.glb` is the single runtime asset; `Jerry_Character_Rev6.blend` is the editable Revision 6 source, with packed textures. This revision refines the beak, mouth, and glasses fit. No shell or shoulder straps are included. The original `Jerry_Game.glb` and `Jerry_Character.blend` are retained as Revision 5 backups.
+DataSwamp, GrandTheftData, JerryassicPark and MissingHours load `Jerry_Game_Rev7.glb` through `jerry.js`. The editable source is `Jerry_Character_Rev7.blend`, with packed textures. Revisions 5 and 6 remain available for comparison.
 
-The GLB has 91,544 triangles, 24 bones and embedded textures (~29 MB). The Blender source is ~28 MB. The browser downloads only the GLB. This is the full-detail model; a lower-detail/mobile export remains a future optimization.
+[Front](review/revision7_front.png) · [Three-quarter](review/revision7_three_quarter.png) · [Profile](review/revision7_side.png) · [Previous front](review/revision6_front.png)
 
-`createJerry()` returns synchronous game controls and a `ready` promise. Call `update()` after adjusting controls, before rendering. The adapter maps the existing leg, arm, jaw, head, tail and propeller controls onto rest-relative bone rotations. The exported idle clip remains in the asset but is not played over gameplay controls. Each instance gets its own skeleton. Height defaults to 3.6 game units, soles at Y=0, facing +X.
+Revision 7 reshapes the cheeks, brows, eyelids, beak, nostrils and smile. The swept red frames follow the new eye sockets. The GLB contains 117,598 triangles, 24 bones, four embedded images and the `Jerry_Idle` clip. The browser downloads the 26.4 MB GLB. The editable file is 30.8 MB.
 
-Both Vite configs deduplicate Three.js and allow the shared directory during development. Vite packages the same GLB into each standalone build with the correct base URL. No symlinks, shared server, or root dependency install are required. The Pages workflow rebuilds both games when this directory changes.
+## Game controls
 
-To update Jerry, edit `Jerry_Character_Rev6.blend`, then export the Jerry meshes and armature as GLB over `Jerry_Game_Rev6.glb`, retaining bone names and embedded textures. Both games will use the new export. Keep studio cameras/lights/floor and hidden superseded geometry out of the export.
+`createJerry()` returns synchronous controls and a `ready` promise. Call `update()` after adjusting controls, before rendering. The adapter maps the leg, arm, jaw, head, tail and propeller controls to bone rotations relative to the rest pose. The idle clip is available separately. Each instance gets its own skeleton. Height defaults to 3.6 game units, with soles at Y=0 and Jerry facing +X.
 
-Build each game from its directory with `npm ci` and `npm run build`; preview with `npm run preview`. Loading status is displayed and starting play is blocked until the model is ready. Loading errors remain visible with a reload instruction.
+Vite packages the shared GLB into each standalone build. Build from the game's directory with `npm ci` and `npm run build`, then preview with `npm run preview`.
+
+## Editing and rebuilding
+
+For manual changes, edit the Revision 7 Blender file and export the visible Jerry meshes and armature to the matching GLB. Preserve bone names, skinning, embedded textures and iris vertex colors. Exclude studio objects and hidden geometry.
+
+To recreate the revision from Revision 6, run Blender 5.2 from this directory. The first command writes draft renders only. The second writes the Blender file, GLB, validation report and three portraits. It requires unused Revision 7 output filenames, so use a separate working copy containing the script and Revision 6 source.
+
+```sh
+blender -b Jerry_Character_Rev6.blend --python-exit-code 1 -P face_revision7.py -- preview
+blender -b Jerry_Character_Rev6.blend --python-exit-code 1 -P face_revision7.py -- publish portraits
+```
+
+[Validation results](review/validation7.json) cover glasses clearance at idle frames 1, 23, 45, 68 and 90. The script also checks the beak, smile, mouth lining and frame rims for self-intersections at frame 1. Gameplay poses can extend beyond the sampled motion.
