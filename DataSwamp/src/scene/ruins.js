@@ -20,18 +20,14 @@ const rackBlade = new THREE.BoxGeometry(1.35, .18, .08);
 const cardGeometry = new THREE.BoxGeometry(.42, .01, .19);
 const trimBox = new THREE.BoxGeometry(1, 1, 1);
 
-const steelDark = new THREE.MeshStandardMaterial({ color: 0x2f3430, roughness: .72, metalness: .45 });
-const steelWorn = new THREE.MeshStandardMaterial({ color: 0x474d44, roughness: .85, metalness: .3 });
+const steelDark = new THREE.MeshStandardMaterial({ color: 0x204155, roughness: .72, metalness: .45 });
+const steelWorn = new THREE.MeshStandardMaterial({ color: 0x438389, roughness: .85, metalness: .3 });
 const cardStock = new THREE.MeshStandardMaterial({ color: 0xcfc39b, roughness: .95 });
-const vineSkin = new THREE.MeshStandardMaterial({ color: 0x36452a, roughness: 1 });
-const deadLamp = new THREE.MeshStandardMaterial({
-  color: 0x1b241d,
-  roughness: .5,
-  emissive: 0x1d5a3a,
-  emissiveIntensity: .6,
-});
-const rust = new THREE.MeshStandardMaterial({ color: 0x745037, map: surfaceMap('stone', 71), roughness: .98 });
-const moss = new THREE.MeshStandardMaterial({ color: 0x485535, roughness: 1 });
+const vineSkin = new THREE.MeshStandardMaterial({ color: 0x144942, roughness: 1 });
+const signal = new THREE.MeshBasicMaterial({color:0x64ffbd, toneMapped:false});
+const standby = new THREE.MeshBasicMaterial({color:0xffaf38, toneMapped:false});
+const rust = new THREE.MeshStandardMaterial({ color: 0xd6692e, map: surfaceMap('stone', 71), roughness: .98 });
+const moss = new THREE.MeshStandardMaterial({ color: 0x66a82d, roughness: 1 });
 steelDark.map = surfaceMap('stone', 45);
 steelWorn.map = surfaceMap('stone', 23);
 
@@ -39,8 +35,8 @@ function archiveLabel(text) {
   const canvas = document.createElement('canvas');
   canvas.width = 256; canvas.height = 64;
   const context = canvas.getContext('2d');
-  context.fillStyle = '#9e987a'; context.fillRect(0, 0, 256, 64);
-  context.fillStyle = '#313c32'; context.font = 'bold 26px monospace';
+  context.fillStyle = '#ffbe42'; context.fillRect(0, 0, 256, 64);
+  context.fillStyle = '#102839'; context.font = 'bold 30px monospace';
   context.fillText(text, 12, 40);
   const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshStandardMaterial({ map, roughness: .95 });
@@ -48,8 +44,11 @@ function archiveLabel(text) {
 const labelMaterial = archiveLabel('ARCHIVE / 07');
 
 function panelDetail(parent, x, y, z, width) {
-  for (let v = 0; v < 5; v++) mesh(parent, trimBox, steelDark, [x - width * .22 + v * width * .075, y, z], [.025, .085, .009]);
-  mesh(parent, trimBox, deadLamp, [x + width * .34, y, z], [.034, .032, .015]);
+  for (let v=0;v<9;v++) {
+    const lit = (v + Math.floor(y*8)) % 3;
+    mesh(parent,trimBox, lit ? signal : steelDark,[x+width*(v*.067-.32),y,z],[.032,.055,.016]);
+  }
+  mesh(parent, trimBox, standby, [x + width * .34, y, z], [.034, .032, .015]);
   for (const side of [-1, 1]) mesh(parent, trimBox, rust, [x + side * width * .43, y, z], [.025, .035, .013]);
 }
 
@@ -65,7 +64,7 @@ function buildRack(x, z, sink, lean, turn) {
   rack.add(shell);
 
   for (let i = 0; i < 7; i++) {
-    const blade = new THREE.Mesh(rackBlade, i % 3 === 0 ? deadLamp : steelWorn);
+    const blade = new THREE.Mesh(rackBlade, steelWorn);
     blade.position.set(0, 1 - i * .3, .5);
     rack.add(blade);
     panelDetail(rack, 0, 1 - i * .3, .545, 1.35);
@@ -74,6 +73,19 @@ function buildRack(x, z, sink, lean, turn) {
   mesh(rack, trimBox, moss, [0, 1.31, 0], [1.5, .065, .95]);
   mesh(rack, new THREE.PlaneGeometry(.83, .20), labelMaterial, [0, 1.13, .557]);
   rack.add(buildVine([.6, 1.28, .6], [-.4, -1.6, .8]));
+  // Broken cabling loops over the housing. Repeat the status strip at the rear.
+  for (const side of [-1,1]) {
+    mesh(rack,trimBox,rust,[side*.7,.1,-.485],[.07,2.4,.06]);
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side*.42,1.29,.32), new THREE.Vector3(side*.7,1.45,.38),
+      new THREE.Vector3(side*.85,.8,.46), new THREE.Vector3(side*.73,-.62,.15),
+    ]);
+    mesh(rack,new THREE.TubeGeometry(curve,12,.046,5),vineSkin);
+  }
+  for (let i=0;i<5;i++) {
+    mesh(rack,trimBox,steelWorn,[0,.88-i*.36,-.48],[1.14,.25,.05]);
+    mesh(rack,trimBox,i%2 ? standby : signal,[-.28,.88-i*.36,-.515],[.41,.045,.025]);
+  }
   return rack;
 }
 
@@ -115,7 +127,7 @@ export function createRuins(scene, { obstacles }) {
   // A grille of dead indicator banks down the front face.
   for (let row = 0; row < 9; row++) {
     for (let column = -1; column <= 1; column++) {
-      const lamp = new THREE.Mesh(rackBlade, row % 4 === 1 ? deadLamp : steelWorn);
+      const lamp = new THREE.Mesh(rackBlade, steelWorn);
       lamp.scale.set(.6, .8, .5);
       lamp.position.set(column * .95, 3.5 - row * .42, 1.32);
       frame.add(lamp);
@@ -138,6 +150,21 @@ export function createRuins(scene, { obstacles }) {
     ));
   }
 
+  // Pair of tape reels on the side facing the starting clearing.
+  for (const x of [-.88,.88]) {
+    const turn = [Math.PI/2,0,0];
+    mesh(frame,new THREE.CylinderGeometry(.71,.71,.12,32),steelWorn,[x,2.65,-1.34],[1,1,1],turn);
+    mesh(frame,new THREE.TorusGeometry(.64,.032,6,32),signal,[x,2.65,-1.413]);
+    mesh(frame,new THREE.CylinderGeometry(.18,.18,.16,20),rust,[x,2.65,-1.4],[1,1,1],turn);
+    for(let n=0;n<6;n++) {
+      const a=n*Math.PI/3;
+      mesh(frame,new THREE.CylinderGeometry(.14,.14,.025,12),steelDark,[x+.42*Math.sin(a),2.65+.42*Math.cos(a),-1.41],[1,1,1],turn);
+    }
+  }
+  for(let i=0;i<5;i++) {
+    mesh(frame,trimBox,steelWorn,[0,1.61-i*.31,-1.32],[3,.17,.075]);
+    for(let j=0;j<9;j++) mesh(frame,trimBox,j%4 ? signal : standby,[-1.24+j*.24,1.61-i*.31,-1.37],[.11,.055,.04]);
+  }
   obstacles.push({ ...MAINFRAME, standable: false });
 
   /* -------------------------------------------------------------- the racks */
@@ -145,20 +172,43 @@ export function createRuins(scene, { obstacles }) {
   // Scenery only. They read as cover but do not collide, because a map with
   // this much real cover on it stops the ranged AI from ever getting a shot.
   for (const [x, z, sink, lean, turn] of [
-    [17, 2, .5, .22, .7], [19, -6, 1.1, -.3, 2.1], [-18, 8, .7, .18, 4],
+    [17, 2, .5, .22, -1.19], [19, -6, 1.1, -.3, -1.38], [-18, 8, .7, .18, 4],
     [-9, 17, 1.4, .35, 1.2], [8, -17, .6, -.2, 5.4], [-20, -13, .9, .28, 3.1],
   ]) {
     ruins.add(buildRack(x, z, sink, lean, turn));
   }
 
+  // Towers beyond the movement boundary reuse the rack detailing. Bake the
+  // transforms here so the whole distant skyline is one batch per material.
+  const skyline = new THREE.Group();
+  for (let i=0; i<20; i++) {
+    const a=i*2.4;
+    if (Math.cos(a-.18)>.966) continue;
+    const d=39+Math.sin(i*7)*5;
+    const size=2.1+(i%4)*.9;
+    const tower=buildRack(Math.cos(a)*d,Math.sin(a)*d,0,.11*Math.cos(i*7),-Math.PI/2-a);
+    tower.scale.set(size,size*1.28,size);
+    tower.position.y=size*1.15-1;
+    tower.updateMatrix();
+    for (const part of [...tower.children]) {
+      part.applyMatrix4(tower.matrix);
+      part.castShadow=false;
+      skyline.add(part);
+    }
+  }
+  batchParts(skyline);
+  for (const part of skyline.children) part.castShadow=false;
+  scene.add(skyline);
+
   /* -------------------------------------------------------- drifting cards */
 
-  const CARDS = 34;
+  const CARDS = 18;
   const cardCanvas = document.createElement('canvas');
   cardCanvas.width = 128; cardCanvas.height = 64;
   const ink = cardCanvas.getContext('2d');
   ink.fillStyle = '#cfc39b'; ink.fillRect(0, 0, 128, 64);
-  ink.fillStyle = '#544f3b';
+  ink.fillStyle = '#eb542d'; ink.fillRect(0,0,128,7);
+  ink.fillStyle = '#132b38';
   for (let col = 0; col < 18; col++) for (let row = 0; row < 4; row++) {
     if ((col * 7 + row * 3) % 5 < 2) ink.fillRect(6 + col * 6, 10 + row * 12, 3, 6);
   }

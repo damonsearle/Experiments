@@ -4,7 +4,7 @@ Coordinates below use the game's +X forward, +Y up convention.
 import bpy, math, random, json
 from mathutils import Vector
 from pathlib import Path
-ROOT = Path('/Users/damon/source/Experiments/DataSwamp')
+ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'public/models/enemies'
 random.seed(41)
 # This script owns a new scene; other open scenes and files are preserved.
@@ -51,18 +51,51 @@ skin.node_tree.links.new(img.outputs['Color'],normal.inputs['Color'])
 skin.node_tree.links.new(normal.outputs['Normal'],skin.node_tree.nodes.get('Principled BSDF').inputs['Normal'])
 armor=material('Painted keratin',(1,1,1),.62,True)
 ivory=material('Warm ivory claws',(0.72,.61,.40),.4)
-mouth=material('Deep mouth and pupils',(.025,.018,.012),.58)
-eye=material('Amber iris',(.88,.40,.025),.25)
-PALETTES={'compy':(.26,.43,.12),'dilo':(.12,.32,.37),'stego':(.40,.31,.15),'ptero':(.43,.24,.15),'trike':(.38,.20,.13),'anky':(.27,.32,.16),'rex':(.28,.32,.19)}
+mouth=material('Deep mouth and pupils',(.004,.009,.015),.58)
+eye=material('Amber iris',(1,.61,.012),.25)
+PALETTES={
+    'compy':(.68,.87,.035), 'dilo':(.016,.52,.43), 'stego':(.022,.36,.41),
+    'ptero':(.56,.063,.21), 'trike':(.23,.12,.49), 'anky':(.045,.29,.22),
+    'rex':(.96,.105,.019)
+}
+INK=(.009,.039,.057)
+GOLD=(1,.49,.035)
+BONE=(1,.72,.34)
 
-def paint(o, base, variation=True):
-    a=o.data.color_attributes.new(name='Color',type='FLOAT_COLOR',domain='POINT')
-    for v,c in zip(o.data.vertices,a.data):
+def mix(a,b,t):
+    t=max(0,min(1,t))
+    return tuple(v+(w-v)*t for v,w in zip(a,b))
+
+def paint(o,base):
+    # Object-local pigment follows the animated skin. Break up the dark dorsal
+    # bands along each flank, leaving a continuous pale throat and belly.
+    attr=o.data.color_attributes.new(name='Color',type='FLOAT_COLOR',domain='POINT')
+    part=o.name.split('.')[0]
+    min_y=min(v.co.z for v in o.data.vertices)
+    height=max(v.co.z for v in o.data.vertices)-min_y or 1
+    for v,c in zip(o.data.vertices,attr.data):
         x,z,y=v.co
-        # Broken dorsal bands and fine mottling, baked into exportable vertex colour.
-        band=max(0,math.sin(x*13+math.sin(z*16)*1.1))**5
-        shade=1 - (.29*band if variation else 0) + .065*math.sin(x*87+z*59+y*47)
-        c.color=(*(max(.015,min(.95,t*shade)) for t in base),1)
+        pigment=base
+        if 'torso' in part or 'tail' in part or part in ('Cranium','Upper muzzle','Neck'):
+            axis=x-.44*y
+            level=y
+            if 'tail' in part:
+                level-=abs(x)*.17
+            elif part=='Continuous torso and S neck':
+                level-=max(0,x-.22)*1.42
+            stripe=math.sin(24*axis+1.3*math.sin(8*z+3*y)+y*4)
+            pigment=mix(base,INK,(stripe+.13+level*2.2)*3.9)
+            if 'torso' in part or 'tail' in part:
+                pigment=mix(pigment,BONE,(-level-.085)*9)
+        elif 'leg' in part or 'thigh' in part or 'arm' in part:
+            pigment=mix(base,INK,-y*1.6-.1)
+            if math.sin(35*y+z*10)>.5: pigment=mix(pigment,INK,.62)
+        elif 'crest' in part or 'sail' in part:
+            pigment=mix(base,GOLD,(y-min_y)/height)
+        elif part=='Scalloped membrane':
+            pigment=mix(base,INK,abs(z)*.67)
+        shade=.94+.06*math.sin(x*87+z*59+y*47)
+        c.color=(*(t*shade for t in pigment),1)
 
 def finish(o,name,parent,mat,base=None):
     o.name=name; o.parent=parent
@@ -119,44 +152,56 @@ def plate(name,x,y,z,w,h,parent,base):
 
 def rig(id,height,headpos):
     root=empty(id); root['species']=id
-    body=empty('Body',root,(0,height,0)); head=empty('Head',body,headpos); tail=empty('Tail',body,(-.42,0,0))
+    body=empty('Body',root,(0,height,0)); head=empty('Head',body,headpos); tail=empty('Tail',body,(-.38,0,0))
     return root,body,head,tail
 
 def face(head,size,length,col,teeth=True):
     ell('Cranium',(-.015,.025,0),(size*.82,size*.76,size*.66),head,base=col)
-    ell('Upper muzzle',(length*.49,-size*.10,0),(length*.60,size*.39,size*.48),head,base=col)
-    ell('Mouth gap',(length*.50,-size*.41,0),(length*.56,size*.13,size*.43),head,mouth)
-    ell('Lower jaw',(length*.46,-size*.57,0),(length*.55,size*.16,size*.39),head,base=tuple(c*1.35 for c in col))
+    ell('Upper muzzle',(length*.49,-size*.10,0),(length*.60,size*.47,size*.51),head,base=col)
+    ell('Mouth gap',(length*.50,-size*.46,0),(length*.56,size*.18,size*.455),head,mouth)
+    ell('Lower jaw',(length*.46,-size*.69,0),(length*.55,size*.18,size*.42),head,base=BONE)
     for side in [-1,1]:
         z=side*size*.60
         ell('Eye socket',(.025,size*.28,z),(size*.37,size*.31,size*.13),head,mouth)
         ell('Amber eye',(.044,size*.29,z*1.085),(size*.23,size*.21,size*.10),head,eye)
         ell('Slit pupil',(.06,size*.29,z*1.20),(size*.053,size*.17,size*.035),head,mouth)
         tube('Heavy brow',[(-size*.18,size*.49,z),(.08,size*.52,z),(.17,size*.39,z)],[size*.14,size*.17,size*.08],head,skin,col)
-        ell('Nostril',(length*.87,size*.035,side*size*.37),(size*.08,size*.055,size*.025),head,mouth)
+        ell('Catchlight',(.06+size*.05,size*.375,z*1.226),(size*.049,size*.047,size*.023),head,ivory)
+        ell('Nostril',(length*.87,size*.035,side*size*.405),(size*.08,size*.055,size*.025),head,mouth)
         if teeth:
             for i in range(7):
                 x=length*(.14+i*.115)
-                horn('Tooth',(x,-size*.36,side*size*.36),(x+.014,-size*.64,side*size*.32),size*.07,head)
+                horn('Tooth',(x,-size*.33,side*size*.412),(x-.012,-size*(.70 if i%2 else .61),side*size*.385),size*.08,head)
     head['muzzle']=[length*1.07,-size*.4,0]
 
 def biped(id,scale=1):
     col=PALETTES[id]; rex=id=='rex'; small=id=='compy'
     # All dimensions authored at Dilo scale, Compy and Rex are scaled at the root.
     root,body,head,tail=rig(id,1.02,(.63,.67,0))
-    tube('Continuous torso and S neck',[(-.53,0,0),(-.3,.02,0),(.02,0,0),(.27,.10,0),(.40,.29,0),(.43,.52,0),(.61,.66,0)],
-        [.06,(.24,.25),(.30,.29),(.27,.25),(.18,.17),(.12,.12),(.14,.13)],body,base=col,sides=20)
-    ell('Cream throat',(.38,.29,0),(.115,.24,.148),body,base=tuple(c*.6+.25 for c in col))
-    tube('Long counterbalance tail',[(0,0,0),(-.3,.025,0),(-.65,.10,.035),(-1.0,.18,.065),(-1.32,.23,.04)], [.20,.16,.10,.05,.004],tail,base=col,sides=14)
-    face(head,.24 if rex else .17,.56 if rex else .37,col)
+    tube('Continuous torso and S neck',[(-.65,0,0),(-.3,.02,0),(.02,0,0),(.27,.10,0),(.40,.29,0),(.43,.52,0),(.61,.66,0)],
+        [.06,(.29,.29),(.35,.34),(.30,.29),(.23,.20),(.21,.19),(.19,.18)],body,base=col,sides=20)
+    ell('Cream throat',(.38,.29,0),(.137,.25,.164),body,base=BONE)
+    tube('Long counterbalance tail',[(.29,0,0),(-.3,.025,0),(-.65,.10,.035),(-1.0,.18,.065),(-1.32,.23,.04)], [.27,.18,.11,.056,.004],tail,base=col,sides=14)
+    face(head,.324 if rex else .195,.51 if rex else .37,col)
+    # A low serrated ridge on the rex and a feather fan on the smaller runner.
+    if rex or small:
+        for i in range(6):
+            x=-.32+i*.113
+            y=.245+.065*math.sin(i*.65)
+            plate('Nape crest',x,y,0,.073,.13 if small else .085,body,INK)
+    if small:
+        for side in [-1,1]:
+            for i in range(3):
+                tube('Tail vane',[(-.91-i*.10,.17,.04),(-1.15-i*.10,.22,side*.10),(-1.3-i*.10,.29,side*.16)],
+                    [.032,(.048,.022),.002],tail,armor,GOLD if i==1 else INK,sides=8)
     if id=='dilo':
         for z in [-.072,.072]:
-            plate('Twin scarlet crest',.10,.10,z,.25,.30,head,(.58,.16,.065))
+            plate('Twin scarlet crest',.10,.10,z,.25,.30,head,(.92,.021,.012))
     elif rex:
-        for z in [-.12,.12]: plate('Orbital horn',.035,.14,z,.12,.13,head,(.18,.22,.10))
+        for z in [-.12,.12]: plate('Orbital horn',.035,.14,z,.12,.13,head,INK)
     for index,side in enumerate([-1,1]):
         leg=empty('Leg'+str(index),body,(-.23,-.10,side*.20))
-        tube('Powerful thigh and angled shin',[(0,0,0),(.15,-.24,side*.025),(.10,-.36,side*.03),(-.015,-.65,side*.035),(.015,-.80,side*.04),(.015,-.90,side*.04)], [.175,.145,.09,.06,.057,.045],leg,base=col)
+        tube('Powerful thigh and angled shin',[(0,.105,0),(.15,-.24,side*.025),(.10,-.36,side*.03),(-.015,-.65,side*.035),(.015,-.80,side*.04),(.015,-.90,side*.04)], [.175,.145,.09,.06,.057,.045],leg,base=col)
         for toe in [-1,0,1]:
             z=side*.04+toe*.058
             tube('Separated toe',[(.01,-.81,z),(.16,-.855,z+toe*.027),(.28,-.86,z+toe*.042)],[.049,.032,.012],leg,base=col,sides=8)
@@ -172,24 +217,27 @@ def quad(id):
     col=PALETTES[id]; root,body,head,tail=rig(id,.80,(.78,-.07,0))
     tube('Barrel torso',[(-.77,0,0),(-.48,.07,0),(-.08,.10,0),(.33,.04,0),(.64,-.02,0),(.80,-.06,0)], [.16,(.37,.40),(.43,.46),(.35,.39),(.23,.27),.13],body,base=col,sides=20)
     tail.location=V((-.64,.02,0))
-    tube('Tapered tail',[(0,0,0),(-.36,.035,0),(-.72,.10,0),(-1.08,.16,0)],[.23,.17,.09,.012],tail,base=col)
+    tube('Tapered tail',[(.2,0,0),(-.36,.035,0),(-.72,.10,0),(-1.08,.16,0)],[.23,.17,.09,.012],tail,base=col)
     face(head,.21 if id=='trike' else .15,.35 if id=='trike' else .28,col,False)
-    for index,(x,side) in enumerate([(-.43,-1),(.43,1),(-.43,1),(.43,-1)]):
-        leg=empty('Leg'+str(index),body,(x,-.12,side*.29))
-        tube('Weight bearing leg',[(0,0,0),(-.03,-.21,side*.035),(.025,-.46,side*.045),(.08,-.60,side*.05),(.08,-.68,side*.05)],[.18,.145,.10,.12,.10],leg,base=col)
+    for index,(x,side) in enumerate([(-.43,-1),(.36,1),(-.43,1),(.36,-1)]):
+        leg=empty('Leg'+str(index),body,(x,-.12,side*.25))
+        tube('Weight bearing leg',[(0,.128,0),(-.03,-.21,side*.035),(.025,-.46,side*.045),(.08,-.60,side*.05),(.08,-.68,side*.05)],[.18,.145,.10,.12,.10],leg,base=col)
         for toe in [-1,0,1]:
             ell('Broad toe',(.13,-.615,side*.05+toe*.075),(.115,.055,.054),leg,base=col)
             horn('Hoof',(.20,-.61,side*.05+toe*.075),(.27,-.63,side*.05+toe*.078),.035,leg)
     if id=='stego':
         for i in range(8):
-            x=.52-i*.20; y=.18+.31*math.sin((i+1)/9*math.pi)
+            x=.54-i*.158; y=.12+.20*math.sin((i+1)/9*math.pi)
             h=.28+.34*math.sin((i+1)/9*math.pi)
-            plate('Dorsal sail',x,y,(-1 if i%2 else 1)*.08,.16,h,body,(.54,.23,.085))
+            plate('Dorsal sail',x,y,(-1 if i%2 else 1)*.08,.16,h,body,(.92,.028,.025))
         for x in [-.63,-.87]:
             for s in [-1,1]: horn('Thagomizer',(x,.12,s*.06),(x-.20,.31,s*.44),.067,tail)
     if id=='trike':
-        ell('Bony frill',(-.14,.17,0),(.13,.46,.47),head,armor,(.25,.125,.07))
-        ell('Frill inlay',(-.015,.21,0),(.03,.33,.34),head,armor,(.59,.28,.105))
+        ell('Bony frill',(-.14,.17,0),(.13,.46,.47),head,armor,INK)
+        ell('Frill inlay',(-.015,.21,0),(.03,.33,.34),head,armor,(.90,.15,.035))
+        for i in range(7):
+            a=math.pi*i/6
+            ell('Frill eye spot',(.006,.22+.24*math.sin(a),.25*math.cos(a)),(.02,.043,.045),head,armor,GOLD)
         for i in range(11):
             a=math.pi*(i/10)
             y=.13+math.sin(a)*.44; z=math.cos(a)*.45
@@ -201,9 +249,9 @@ def quad(id):
             x=-.48+row*.23
             for side in [-1,0,1]:
                 z=side*.27; y=.35 if side==0 else .25
-                ell('Overlapping osteoderm',(x,y,z),(.17,.11,.16),body,armor,(.35,.39,.20))
+                ell('Overlapping osteoderm',(x,y,z),(.17,.11,.16),body,armor,(.58,.34,.058))
                 if side: horn('Flank spike',(x,.18,side*.38),(x-.13,.29,side*.67),.10,body)
-        ell('Tail club',(-1.11,.16,0),(.24,.17,.32),tail,armor,(.34,.32,.18))
+        ell('Tail club',(-1.11,.16,0),(.24,.17,.32),tail,armor,GOLD)
         for s in [-1,1]: horn('Cheek horn',(-.03,.06,s*.13),(-.18,.14,s*.32),.055,head)
     return root
 
@@ -212,13 +260,13 @@ def ptero():
     ell('Flight torso',(-.02,0,0),(.39,.21,.21),body,base=col)
     tube('Neck',[(.18,.04,0),(.32,.18,0),(.44,.25,0)],[.15,.11,.09],body,base=col)
     face(head,.15,.66,col,False)
-    plate('Swept head crest',-.20,.05,0,.28,.30,head,(.56,.23,.10))
+    plate('Swept head crest',-.20,.05,0,.28,.30,head,(.94,.03,.08))
     tube('Short tail',[(0,0,0),(-.18,0,0)],[.10,.009],tail,base=col)
     for i,s in enumerate([-1,1]):
         wing=empty('Leg'+str(i),body,(.03,.075,s*.15))
         points=[(0,0,0),(.32,.045,s*.50),(.12,.025,s*1.02),(-.50,-.06,s*1.70),(-.37,-.12,s*1.03),(-.53,-.16,s*.53),(-.35,-.12,0)]
         me=bpy.data.meshes.new('Wing membrane'); me.from_pydata([V(p) for p in points],[],[(0,1,6),(1,5,6),(1,2,5),(2,4,5),(2,3,4)])
-        o=bpy.data.objects.new('Scalloped membrane',me); scene.collection.objects.link(o); finish(o,'Scalloped membrane',wing,armor,(.52,.29,.13))
+        o=bpy.data.objects.new('Scalloped membrane',me); scene.collection.objects.link(o); finish(o,'Scalloped membrane',wing,armor,(.98,.19,.046))
         solid=o.modifiers.new('Membrane thickness','SOLIDIFY'); solid.thickness=.013
         bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier=solid.name)
         tube('Wing leading finger',points[:4],[.055,.044,.026,.004],wing,skin,col,sides=10)

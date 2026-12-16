@@ -1,147 +1,158 @@
-/* Grubby and organic: mud, bone, tannin, amber. Saturation is reserved for the
-   file-type projectiles and tier-coloured pickups, so the chrome stays muted. */
-
 :root {
-  --mud: #0e1512;
-  --bone: #ded6bf;
-  --bone-dim: #9aa08c;
-  --amber: #d2a63f;
-  --rule: rgba(222, 214, 191, .16);
-  --panel: rgba(14, 21, 18, .72);
-  --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --mud:#041e23; --bone:#fff7da; --bone-dim:#b6d9cc; --amber:#ffca3d;
+  --mint:#70f7bb; --rule:#87ffde44; --panel:#041f24ed;
+  --mono:Consolas, "Liberation Mono", monospace;
+  --display:Impact, Haettenschweiler, "Arial Black", sans-serif;
+}
+* { box-sizing:border-box }
+body { margin:0; overflow:hidden; background:var(--mud); color:var(--bone); font:16px Arial,sans-serif; touch-action:none; overscroll-behavior:none; user-select:none }
+#game { display:block; width:100%; height:100dvh; cursor:crosshair; touch-action:none }
+button,a { color:inherit; font:inherit; cursor:pointer }
+button { border:none }
+button:disabled { cursor:wait; opacity:.7 }
+:focus-visible { outline:3px solid white; outline-offset:5px }
+svg { width:1.3em; height:1.3em; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round }
+.by-tap,.touching .by-key { display:none }
+.touching .by-tap { display:block }
+.overlay {
+  position:fixed; inset:0; z-index:20; display:none; align-items:center;
+  justify-content:center; flex-direction:column; gap:20px; text-align:center;
+  background:radial-gradient(#062e30c7,#00171cf7); backdrop-filter:blur(5px);
+}
+.overlay.shown { display:flex }
+@media (max-height:360px) {
+  .menu img { max-height:43dvh }
+  .menu h1 span { font-size:4dvh }
+}
+#start {
+  align-items:flex-start; padding-left:5vw; background:#032024 url('/swamp.png') center / cover;
+  backdrop-filter:none; z-index:30;
+}
+.menu { width:min(42vw,82dvh,760px); display:grid; justify-items:center; gap:min(4dvh,2.8vw); }
+h1,h2,p { margin:0 }
+.menu h1 { width:100% }
+.menu h1 span {
+  display:flex; align-items:center; justify-content:center; gap:.6em;
+  font:1000 min(2.1vw,4.15dvh,40px)/1 "Arial Black",Arial,sans-serif;
+  text-transform:uppercase; letter-spacing:.08em; text-shadow:0 .14em #001417;
+  transform:rotate(-5deg) skewX(-7deg) translate(1%,35%);
+}
+.menu h1 span::before,.menu h1 span::after {
+  content:""; width:2.4em; height:.16em; background:var(--mint); clip-path:polygon(0 50%,100% 0,100% 100%);
+}
+.menu h1 span::after { transform:rotate(180deg) }
+.menu img { display:block; width:100% }
+.actions { display:grid; gap:clamp(12px,2.2dvh,24px); width:64% }
+.primary,.secondary {
+  display:flex; align-items:center; justify-content:center; gap:.55em;
+  font:1000 18px/1 "Arial Black",Arial,sans-serif; text-transform:uppercase;
+  letter-spacing:.035em; border-radius:6px; transform:skewX(-7deg);
+  padding:.8em 1.1em; transition:filter .15s,translate .15s;
+}
+.primary {
+  background:linear-gradient(#ffe763,#ffac20); color:#072323;
+  box-shadow:inset 0 3px #fff792,0 5px #c65314,0 8px #00191b;
+}
+.primary::before { content:""; border:solid transparent; border-width:.45em 0 .45em .7em; border-left-color:currentColor }
+.secondary { border:2px solid #80e3bc; background:#062d2fec; box-shadow:0 4px #001416 }
+.secondary svg { color:var(--mint) }
+.actions .primary { font-size:min(2vw,3.75dvh,34px) }
+.actions .secondary { font-size:min(1.28vw,2.65dvh,24px) }
+button:hover:enabled { filter:brightness(1.15); translate:0 -2px }
+button:active:enabled { translate:0 2px }
+.model-menu { display:flex; justify-content:center; align-items:center; gap:1.4em; flex-wrap:wrap; row-gap:.65em; font-size:clamp(12px,1.15vw,19px) }
+.model-menu span {
+  width:100%; color:var(--mint); font:800 .8em var(--mono); letter-spacing:.17em; text-transform:uppercase;
+  display:flex; justify-content:center; align-items:center; gap:.65em;
+}
+.model-menu span::before,.model-menu span::after { content:""; width:3.2em; height:1px; background:var(--rule) }
+.model-menu a { font-weight:700; text-decoration:none; text-shadow:0 2px 4px #001417; padding:.25em 0 }
+.model-menu a:hover { color:var(--amber) }
+.hint { position:absolute; bottom:6px; font:12px var(--mono) }
+h2 { text-transform:uppercase; font:italic 1000 clamp(32px,6vw,80px)/1 var(--display); color:var(--amber); text-shadow:0 4px #962d16 }
+#pause .model-menu { margin-top:2vh }
+#over h2 { color:#ff7554 }
+#guide {
+  width:min(94vw,440px); background:#062932; color:var(--bone); border:2px solid #54c5a1;
+  border-radius:14px; padding:clamp(18px,4vh,34px); line-height:1.45; touch-action:pan-y;
+}
+#guide::backdrop { background:#001417c9; backdrop-filter:blur(6px) }
+#guide h2 { font-size:34px }
+#guide p { margin-top:1em }
+dl { display:grid; grid-template-columns:auto 1fr; gap:.55em; padding-block:1em; border-block:1px solid var(--rule) }
+dd { text-align:right; color:var(--mint); font:bold 16px var(--mono) }
+#guide button { margin:1em auto .4em }
+@media (max-aspect-ratio: 6/5) {
+  #start { padding:0 0 5dvh; align-items:center; justify-content:flex-end; background:linear-gradient(transparent 24%,#001c2099 45%,#001c20f7 90%), url('/swamp.png') 88% top / auto 64% no-repeat,#001c20 }
+  .menu { width:min(90vw,69dvh); gap:2.4dvh }
+  .menu h1 span { font-size:min(4.5vw,3.5dvh) }
+  .actions { width:75% }
+  .actions .primary { font-size:min(5vw,3dvh) }
+  .actions .secondary { font-size:min(3.6vw,2.1dvh) }
+  .model-menu { font-size:14px }
+}
+@media (max-height:500px) and (min-aspect-ratio:6/5) {
+  .menu { gap:2.7dvh }
+  .actions { width:80%; gap:12px }
+  .actions .primary { font-size:clamp(13px,3.8dvh,20px) }
+  .actions .secondary { font-size:clamp(11px,2.9dvh,14px) }
+  .model-menu { font-size:12px; row-gap:.2em }
+  .model-menu span { display:none }
+  #pause { gap:12px }
+  #pause button { font-size:14px }
 }
 
-* { box-sizing: border-box; }
-
-html, body {
-  margin: 0;
-  height: 100%;
-  overflow: hidden;
-  background: var(--mud);
-  color: var(--bone);
-  font-family: var(--mono);
-  /* No scrolling, no pinch-zoom, no double-tap zoom. Without this a thumbstick
-     drag scrolls the page out from under the game on every mobile browser. */
-  touch-action: none;
-  overscroll-behavior: none;
-  -webkit-user-select: none;
-  user-select: none;
+/* In-game HUD */
+.chrome,#banner,#crosshair,#hurt,#look-hint { position:fixed; z-index:6; pointer-events:none }
+.chrome { left:0; right:0; display:flex; align-items:center; font:bold 13px var(--mono); text-transform:uppercase; letter-spacing:.06em }
+.top { top:0; padding:clamp(10px,2vw,26px); gap:10px; align-items:flex-start }
+.health,.wave,#hold,.tier,#banner,#look-hint {
+  background:var(--panel); border:1px solid var(--rule); border-radius:7px; box-shadow:0 3px 0 #00161db5;
 }
-
-#game {
-  display: block;
-  width: 100%;
-  height: 100%;
-  cursor: crosshair;
-  touch-action: none;
+.health,.wave { padding:10px 14px; display:grid; gap:5px }
+.health { width:clamp(150px,21vw,278px); margin-right:auto }
+.health strong { float:right; color:var(--mint) }
+.health-track { background:#764342; height:10px; mask:repeating-linear-gradient(to right,#000 0 calc(10% - 2px),transparent 0 10%) }
+#health-fill { display:block; height:100%; background:var(--mint); transform-origin:left; transition:transform .16s }
+.wave strong { color:var(--amber) }
+#readout { font-size:11px }
+#hold { pointer-events:auto; font:bold 18px Arial; width:44px; height:44px; color:var(--amber) }
+.bottom { bottom:0; justify-content:center; padding:0 8px clamp(10px,2vw,24px) }
+#tiers { display:flex; list-style:none; padding:0; margin:0; gap:clamp(3px,.6vw,10px); pointer-events:auto }
+.tier {
+  position:relative; display:grid; justify-items:center; gap:4px; padding:9px 2px 6px; cursor:pointer;
+  width:clamp(40px,12.6vw,106px); border-bottom:3px solid var(--tint); font-size:11px;
 }
-
-.chrome {
-  position: fixed;
-  z-index: 10;
-  left: 0;
-  right: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: .85rem clamp(.9rem, 3vw, 1.8rem);
-  pointer-events: none;
-  user-select: none;
+.tier svg { width:34px; height:29px; color:var(--tint); stroke-width:1.8; stroke-linejoin:round }
+.tier-key { position:absolute; left:6px; top:5px; color:var(--bone-dim) }
+.tier-ammo { font-size:14px }
+.tier.active { border-color:var(--amber); outline:2px solid var(--amber); background:#084044; transform:translateY(-5px) }
+.tier.empty { opacity:.62; filter:grayscale(.85) }
+.tier:hover { border-color:white }
+#banner {
+  left:50%; transform:translate(-50%); top:12%; text-align:center; text-transform:uppercase;
+  color:var(--amber); font:bold clamp(16px,2vw,24px) var(--mono); padding:.4em 1em; opacity:0; transition:opacity .25s;
 }
-
-.top {
-  top: 0;
-  border-bottom: 1px solid var(--rule);
-  background: linear-gradient(var(--panel), transparent);
+#banner.shown { opacity:1 }
+#hurt { inset:0; background:radial-gradient(transparent 35%,#ff381ead); opacity:0 }
+#crosshair {
+  left:50%; top:50%; transform:translate(-50%,-50%); color:white; width:24px; height:24px;
+  background:radial-gradient(circle,currentColor 2px,transparent 2.5px),linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 100% no-repeat;
+  mask:radial-gradient(circle,#000 2px,transparent 2.5px 6px,#000 6.5px); filter:drop-shadow(0 1px 2px #000);
 }
-
-.bottom {
-  bottom: 0;
-  border-top: 1px solid var(--rule);
-  background: linear-gradient(transparent, var(--panel));
+#crosshair.target { color:#ffdd38 }
+#crosshair.blocked { color:#ff573a }
+#look-hint { bottom:128px; left:50%; transform:translateX(-50%); font:12px/1.5 var(--mono); padding:6px 12px; text-align:center; white-space:nowrap }
+@media (max-width:800px),(max-height:520px) {
+  .tier-name,.tier-key { display:none }
+  .tier { padding:4px 0; gap:1px; width:min(12.3vw,68px) }
+  .tier svg { height:23px }
+  .tier-ammo { font-size:12px }
+  #look-hint { bottom:80px; font-size:10px }
+  #banner { top:72px; width:max-content; max-width:90vw; font-size:14px }
+  .top { padding:9px; gap:5px }
+  .health,.wave { padding:7px 9px; font-size:11px }
 }
-
-.mark {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 1.05rem;
-  letter-spacing: .01em;
-}
-
-.mark em {
-  font-style: italic;
-  color: var(--amber);
-}
-
-.loaded {
-  margin: 0 auto 0 0;
-  font-family: var(--serif);
-  font-size: .95rem;
-  color: var(--amber);
-  white-space: nowrap;
-}
-
-.ammo-label {
-  font-family: var(--mono);
-  font-size: .62rem;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--bone-dim);
-  margin-right: .4rem;
-}
-
-.stage,
-.readout {
-  margin: 0;
-  font-size: .68rem;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: var(--bone-dim);
-  font-variant-numeric: tabular-nums;
-}
-
-.keys {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .3rem 1.3rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: .68rem;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--bone-dim);
-}
-
-.keys li {
-  display: flex;
-  align-items: center;
-  gap: .35rem;
-}
-
-kbd,
-.mouse {
-  font: inherit;
-  letter-spacing: .06em;
-  color: var(--bone);
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  padding: .12em .38em;
-  background: rgba(222, 214, 191, .05);
-}
-
-.note {
-  border: 0;
-  padding: 0;
-  background: none;
-  color: rgba(222, 214, 191, .38);
-  letter-spacing: .08em;
-}
-
-/* ----------------------------------------------------------- touch controls */
-
 /* Visual only. The stick listeners are on the window — see touch.js. */
 #touch {
   position: fixed;
@@ -164,22 +175,22 @@ kbd,
   width: 112px;
   height: 112px;
   display: none;
-  border: 2px solid rgba(222, 214, 191, .28);
+  border: 2px solid rgba(123, 255, 211, .28);
   border-radius: 50%;
-  background: rgba(14, 21, 18, .38);
+  background: rgba(3, 36, 40, .38);
   pointer-events: none;
   transition: transform .18s ease-out, border-color .12s;
 }
 
 #stick-move { left: max(1.6rem, env(safe-area-inset-left)); }
 #stick-aim { right: max(1.6rem, env(safe-area-inset-right)); }
-.stick.live.firing { border-color: var(--amber); background: rgba(210, 166, 63, .14); }
+.stick.live.firing { border-color: var(--amber); background: rgba(255, 192, 45, .14); }
 
 #touch.on .stick { display: block; }
 
 /* No transition while a thumb is on it, or the knob lags behind the finger. */
 .stick.live {
-  border-color: rgba(222, 214, 191, .5);
+  border-color: rgba(123, 255, 211, .5);
   transition: border-color .12s;
 }
 
@@ -191,8 +202,8 @@ kbd,
   height: 48px;
   margin: -24px 0 0 -24px;
   border-radius: 50%;
-  background: rgba(222, 214, 191, .26);
-  box-shadow: 0 0 0 2px rgba(222, 214, 191, .38);
+  background: rgba(123, 255, 211, .26);
+  box-shadow: 0 0 0 2px rgba(123, 255, 211, .38);
   transition: transform .18s ease-out;
 }
 
@@ -206,7 +217,7 @@ kbd,
   font-size: .58rem;
   letter-spacing: .14em;
   text-transform: uppercase;
-  color: rgba(222, 214, 191, .5);
+  color: rgba(123, 255, 211, .5);
   white-space: nowrap;
 }
 
@@ -219,9 +230,9 @@ kbd,
   height: 4.2rem;
   display: none;
   place-items: center;
-  border: 2px solid rgba(222, 214, 191, .45);
+  border: 2px solid rgba(123, 255, 211, .45);
   border-radius: 50%;
-  background: rgba(14, 21, 18, .72);
+  background: rgba(3, 36, 40, .72);
   color: var(--bone);
   font: inherit;
   font-size: .64rem;
@@ -234,7 +245,7 @@ kbd,
 .tap:active,
 .tap.held {
   border-color: var(--amber);
-  background: rgba(210, 166, 63, .22);
+  background: rgba(255, 192, 45, .22);
 }
 
 #touch.on .tap { display: grid; }
@@ -244,318 +255,7 @@ kbd,
   .tap { bottom: 11.5rem; width: 3.5rem; height: 3.5rem; }
 }
 
-/* The key legend is dead weight once there is no keyboard, and the debug
-   readout is the first thing to go when the footer runs out of room. */
-body.touching .keys,
-body.touching .readout { display: none; }
 
-/* The footer competes with the opening panel for attention and loses; hide it
-   until the swamp is actually the thing being looked at. */
-body:has(#start.shown) .chrome,
-body:has(#start.shown) #touch { opacity: 0; }
-
-.chrome, #touch { transition: opacity .35s ease; }
-
-/* --------------------------------------------------------- storage selector */
-
-.tiers {
-  display: flex;
-  gap: .4rem;
-  margin: 0 auto;
-  padding: 0;
-  list-style: none;
-  /* Tappable, which doubles as click-to-select on desktop. */
-  pointer-events: auto;
-}
-
-.tier { cursor: pointer; }
-
-.tier {
-  display: flex;
-  align-items: center;
-  gap: .4rem;
-  padding: .3rem .55rem;
-  border: 1px solid var(--rule);
-  background: rgba(14, 21, 18, .55);
-  font-size: .64rem;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--bone-dim);
-  white-space: nowrap;
-  transition: border-color .15s, color .15s, background .15s;
-}
-
-/* Empty reads as unavailable rather than absent — the ladder stays legible so
-   you can see what you are hunting for out in the swamp. */
-.tier.empty {
-  opacity: .38;
-}
-
-.tier.active {
-  border-color: var(--amber);
-  background: rgba(210, 166, 63, .12);
-  color: var(--bone);
-}
-
-.tier-swatch {
-  width: .5rem;
-  height: .5rem;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, .45);
-}
-
-.tier-key {
-  font-size: .58rem;
-  color: var(--bone-dim);
-}
-
-.tier.active .tier-key { color: var(--amber); }
-
-.tier-name {
-  font-family: var(--serif);
-  font-size: .78rem;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.tier-ammo {
-  font-variant-numeric: tabular-nums;
-  color: var(--amber);
-  min-width: 1.6em;
-  text-align: right;
-}
-
-/* ---------------------------------------------------------------- integrity */
-
-.health {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-}
-
-.health-label {
-  font-size: .62rem;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--bone-dim);
-}
-
-.health-track {
-  display: block;
-  width: clamp(6rem, 14vw, 11rem);
-  height: .42rem;
-  border: 1px solid var(--rule);
-  background: rgba(14, 21, 18, .8);
-  overflow: hidden;
-}
-
-.health-fill {
-  display: block;
-  height: 100%;
-  /* Scaled rather than resized, so the bar animates on the compositor and the
-     game loop never touches layout. */
-  transform-origin: left center;
-  transform: scaleX(1);
-  background: linear-gradient(90deg, #8d3a2c, var(--amber));
-  transition: transform .12s linear;
-}
-
-/* -------------------------------------------------------------- damage + end */
-
-#hurt {
-  position: fixed;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(ellipse at center, transparent 38%, rgba(150, 38, 26, .68) 100%);
-}
-
-/* --------------------------------------------------------- wave banner */
-
-#banner {
-  position: fixed;
-  z-index: 15;
-  top: 22%;
-  left: 0;
-  right: 0;
-  margin: 0;
-  text-align: center;
-  pointer-events: none;
-  opacity: 0;
-  font-family: var(--serif);
-  font-size: clamp(1.3rem, 4vw, 2.1rem);
-  font-style: italic;
-  letter-spacing: .02em;
-  color: var(--bone);
-  text-shadow: 0 2px 18px rgba(14, 21, 18, .9);
-  transition: opacity .4s ease;
-}
-
-#banner.shown { opacity: 1; }
-
-/* -------------------------------------------------------------- panels */
-
-#start,
-#pause,
-#over {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: .7rem;
-  text-align: center;
-  pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  background: rgba(14, 21, 18, .58);
-  transition: opacity .5s ease;
-}
-
-#start.shown,
-#pause.shown,
-#over.shown {
-  opacity: 1;
-  visibility: visible;
-  /* Only accepts the tap that dismisses it once it is actually up. */
-  pointer-events: auto;
-}
-
-/* Paused keeps the swamp legible behind it — it is a stop, not an ending. */
-#pause {
-  background: rgba(14, 21, 18, .5);
-  transition: opacity .18s ease;
-}
-
-#pause .verdict { color: var(--bone); font-style: italic; }
-
-#start {
-  gap: 1.1rem;
-  padding: 2rem 1.4rem;
-  background: rgba(14, 21, 18, .82);
-}
-
-/* Outruns .verdict, which is defined later and would otherwise paint the title
-   the same red as the death screen. */
-#start .start-title {
-  font-style: normal;
-  color: var(--bone);
-  font-size: clamp(1.6rem, 6vw, 3rem);
-}
-
-#start .start-title em {
-  font-style: italic;
-  color: var(--amber);
-}
-
-.blurb {
-  margin: 0;
-  max-width: 34rem;
-  font-family: var(--serif);
-  font-size: clamp(.85rem, 2.4vw, 1.02rem);
-  line-height: 1.55;
-  color: var(--bone-dim);
-}
-
-.brief {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: .45rem;
-  max-width: 34rem;
-  font-size: .68rem;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  line-height: 1.5;
-  color: var(--bone-dim);
-}
-
-.by-tap { display: none; }
-body.touching .by-key { display: none; }
-body.touching .by-tap { display: inline; }
-
-.verdict {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: clamp(2rem, 8vw, 3.6rem);
-  font-style: italic;
-  letter-spacing: .02em;
-  color: #c9634a;
-}
-
-.hint {
-  margin: 0;
-  font-size: .72rem;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--bone-dim);
-}
-
-.again {
-  font: inherit;
-  font-size: .74rem;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--bone);
-  padding: .7rem 1.5rem;
-  border: 1px solid var(--amber);
-  border-radius: 3px;
-  background: rgba(210, 166, 63, .12);
-  cursor: pointer;
-  transition: opacity .3s ease, background .15s;
-}
-
-.again:hover:not(:disabled) { background: rgba(210, 166, 63, .26); }
-
-/* Dead for the first moment or so, so the click that was already on its way
-   when Jerry went down cannot restart the run. */
-.again:disabled {
-  opacity: .28;
-  cursor: default;
-}
-
-@media (max-width: 62rem) {
-  .tier-name { display: none; }
-}
-
-@media (max-width: 34rem) {
-  .stage,
-  .health-label,
-  .readout,
-  .note { display: none; }
-
-  /* The footer has to carry the whole arsenal plus integrity on a phone, so it
-     stacks rather than tries to fit them on one line. */
-  .bottom {
-    flex-direction: column;
-    align-items: stretch;
-    gap: .5rem;
-    padding: .6rem .8rem;
-  }
-
-  /* Sized to content, not stretched to fill. Stretching them meant `flex: 1`
-     against the default `min-width: auto`, which refuses to shrink past the
-     content and pushes the last chip off the screen instead. */
-  .tiers { justify-content: center; gap: .35rem; }
-  .tier { padding: .3rem .5rem; min-width: 0; }
-  .health-track { width: auto; flex: 1; }
-}
-
-/* Shoulder-view aiming stays at the centre while Jerry occupies the left side. */
-#crosshair {
-  position: fixed; left: 50%; top: 50%; z-index: 6; pointer-events: none;
-  width: 16px; height: 16px; transform: translate(-50%, -50%);
-  border: 1px solid #eee5c9; border-radius: 50%;
-  box-shadow: 0 0 3px #000, inset 0 0 3px #000;
-}
-#crosshair::after { content: ''; position: absolute; width: 3px; height: 3px; background: #eee5c9; left: 6px; top: 6px; border-radius: 50%; }
-#crosshair.target { border-color: #edb84a; background: #edb84a44; }
-#crosshair.blocked { border-color: #e16c52; background: #e16c5244; }
-#look-hint { position: fixed; top: 56%; left: 50%; transform: translateX(-50%); text-align: center; font-size: .7rem; color: var(--bone); z-index: 4; pointer-events: none; text-shadow: 0 1px 3px #000; }
 #stick-aim { border: 0; background: none; }
 #stick-aim .stick-label { bottom: 7rem; }
 #tap-fire { bottom: 7.8rem; right: 2.6rem; width: 5rem; height: 5rem; border-color: var(--amber); }
@@ -566,8 +266,7 @@ body.touching .by-tap { display: inline; }
   #stick-aim .stick-label { bottom: 5rem; }
 }
 
-/* Model inspection is available from both the opening and paused game menus. */
-.model-menu {display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:24px;pointer-events:auto;}
-.model-menu a {padding:12px 17px;border:1px solid var(--rule);border-radius:5px;background:#19251e;color:var(--bone);font:12px var(--mono);text-decoration:none;}
-.model-menu a:hover {border-color:var(--amber);color:var(--amber);}
-.model-menu a:focus-visible {outline:2px solid var(--amber);outline-offset:3px;}
+
+#tap-fire { background:#da6818b5; font-weight:bold }
+#tap-jump { font-weight:bold }
+body:has(.overlay.shown) :is(.chrome,#touch,#banner,#look-hint) { visibility:hidden }

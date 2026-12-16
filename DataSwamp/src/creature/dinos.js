@@ -29,7 +29,7 @@ function scales(spec) {
 // .TXT. Knee-high, quick, and only dangerous because it never travels alone.
 
 function buildCompy() {
-  const hide = scales({ base: '#7f8a52', spot: '#39411f', glow: '#c3cf8e', seed: 17 });
+  const hide = scales({ base: '#b8e434', spot: '#153744', glow: '#ffee91', seed: 17 });
   return {
     hide,
     // A horizontal spine that turns up into a real neck at the front. Running
@@ -101,7 +101,7 @@ function makeCompy(parts, materials) {
 // .CSV. Twin head crests, and a volley of three comma-separated values.
 
 function buildDilo() {
-  const hide = scales({ base: '#6d7f8c', spot: '#2c3a45', glow: '#b6c8d2', seed: 53 });
+  const hide = scales({ base: '#24c2ad', spot: '#092f49', glow: '#b9ffe4', seed: 53 });
   return {
     hide,
     // A deep chest over narrow hips, and a neck that climbs steeply to a large
@@ -183,7 +183,7 @@ function makeDilo(parts, materials) {
 // .XLS. Slow, plated, and lobs spreadsheets on a high arc.
 
 function buildStego() {
-  const hide = scales({ base: '#8a6f45', spot: '#3f2e17', glow: '#cdb37e', seed: 88 });
+  const hide = scales({ base: '#238f91', spot: '#0a3440', glow: '#82f9eb', seed: 88 });
   return {
     hide,
     // The back arches over high hips and drops away to low shoulders, which is
@@ -281,7 +281,7 @@ function makeStego(parts, materials) {
 // this one is read against the sky, not the mud.
 
 function buildPtero() {
-  const hide = scales({ base: '#9a7f63', spot: '#4a3524', glow: '#d8c19c', seed: 41 });
+  const hide = scales({ base: '#c33e72', spot: '#24354f', glow: '#ffbbb0', seed: 41 });
   return {
     hide,
     torso: paint(animalSurface([
@@ -356,7 +356,7 @@ function makePtero(parts, materials) {
 // and the horns have to read as a threat from across the arena.
 
 function buildTrike() {
-  const hide = scales({ base: '#8d6a53', spot: '#3d2718', glow: '#cfa982', seed: 63 });
+  const hide = scales({ base: '#874ab4', spot: '#271535', glow: '#f1bcff', seed: 63 });
   return {
     hide,
     torso: paint(animalSurface([
@@ -439,7 +439,7 @@ function makeTrike(parts, materials) {
 // the silhouette reads as something you cannot simply walk around.
 
 function buildAnky() {
-  const hide = scales({ base: '#6f6a4a', spot: '#2f2a18', glow: '#b3ab84', seed: 77 });
+  const hide = scales({ base: '#278568', spot: '#0b3e40', glow: '#c5eb80', seed: 77 });
   return {
     hide,
     torso: paint(animalSurface([
@@ -515,7 +515,7 @@ function makeAnky(parts, materials) {
 // given a skull that is mostly jaw.
 
 function buildRex() {
-  const hide = scales({ base: '#6b5340', spot: '#2a1c12', glow: '#b39070', seed: 5 });
+  const hide = scales({ base: '#fa5427', spot: '#073344', glow: '#ffc15c', seed: 5 });
   return {
     hide,
     torso: paint(animalSurface([
@@ -598,13 +598,13 @@ function makeRex(parts, materials) {
 /* ------------------------------------------------------------------- the kit */
 
 const BUILDERS = {
-  compy: { build: buildCompy, make: makeCompy, crest: 0x4d5a2c },
-  dilo: { build: buildDilo, make: makeDilo, crest: 0x975744 },
-  stego: { build: buildStego, make: makeStego, crest: 0x6d5330 },
-  ptero: { build: buildPtero, make: makePtero, crest: 0x7a5f45 },
-  trike: { build: buildTrike, make: makeTrike, crest: 0x59392a },
-  anky: { build: buildAnky, make: makeAnky, crest: 0x4c4630 },
-  rex: { build: buildRex, make: makeRex, crest: 0x3b2a1c },
+  compy: { build: buildCompy, make: makeCompy, crest: 0xffa22d },
+  dilo: { build: buildDilo, make: makeDilo, crest: 0xff5533 },
+  stego: { build: buildStego, make: makeStego, crest: 0xff672c },
+  ptero: { build: buildPtero, make: makePtero, crest: 0xff8732 },
+  trike: { build: buildTrike, make: makeTrike, crest: 0xe16c39 },
+  anky: { build: buildAnky, make: makeAnky, crest: 0xe8a833 },
+  rex: { build: buildRex, make: makeRex, crest: 0x163a46 },
 };
 
 // Species geometry is built the first time it is actually needed, not all at
@@ -635,9 +635,9 @@ export function createDinoKit() {
         eye: new THREE.MeshStandardMaterial({ color: 0x140d07, roughness: .3 }),
         crest: new THREE.MeshStandardMaterial({ color: entry.crest, roughness: .6 }),
         tooth: new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: .45 }),
-        iris: new THREE.MeshStandardMaterial({ color: 0xcda153, roughness: .32 }),
+        iris: new THREE.MeshStandardMaterial({ color: 0xffc639, roughness: .32 }),
         mouth: new THREE.MeshStandardMaterial({ color: 0x322219, roughness: .95 }),
-        membrane: new THREE.MeshStandardMaterial({ color: 0x9c7758, roughness: .87, side: THREE.DoubleSide }),
+        membrane: new THREE.MeshStandardMaterial({ color: 0xf56c38, roughness: .87, side: THREE.DoubleSide }),
       },
     };
     // The colour pattern follows anatomy rather than the texture UV seam.

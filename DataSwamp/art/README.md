@@ -1,16 +1,26 @@
 # Data Swamp enemy models
 
+The sunset, floor and title illustration use [these prompts](title-art.md).
+The sky and water share the panorama in `src/scene/lagoon.js`.
+The custom lettering is in `public/title.svg`.
+
 Seven Blender-authored dinosaurs replace the procedural wildlife in normal play.
 `blender/DataSwamp_Enemies.blend` contains the editable collection; `previews/`
 contains studio renders. Game-ready GLBs are in `public/models/enemies/`.
 
-The start and pause menus link to the model room: View Jerry, View enemies, and
-View weapons. The room uses the same assets as gameplay and provides orbit,
+The start and pause menus link to Jerry, enemies and weapons in the model room. The room uses the same assets as gameplay and provides orbit,
 zoom, fixed camera views, auto rotation, creature animation, and wireframe.
 Categories can also be opened directly with `?view=jerry`, `?view=enemies`, or
 `?view=weapons`, including under the deployed `/swamp/` path.
 
 ## Authoring
+
+Run Blender 5.2 from the DataSwamp directory to regenerate all seven GLBs,
+the editable scene and the individual preview PNGs in one background job.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python art/blender/build_enemies.py --python art/blender/render_enemies.py
+```
 
 MCP for Blender 2.1.3 was installed in the repository's ignored
 `.blender-mcp-venv` environment and registered globally with Codex as `blender`.
@@ -26,8 +36,7 @@ To rebuild with Blender open and its MCP server running, from the repository roo
 
 The build script replaces its own named scene only. It exports models before
 arranging the source collection, so lineup offsets cannot enter the game assets.
-The renderer saves a studio view for each species. The script root currently
-points at the local DataSwamp checkout; update it if moving the project.
+The renderer saves a studio view for each species. Both scripts resolve the project root from their own file location.
 
 ## Runtime contract
 

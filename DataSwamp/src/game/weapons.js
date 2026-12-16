@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { batchParts } from '../scene/geometry.js';
 
 /* --------------------------------------------------------------------------
@@ -19,19 +20,19 @@ export const WEAPONS = [
   {
     id: 'floppy', name: 'Floppy Disk', tier: 1,
     damage: 10, cooldown: .17, speed: 27, range: 21, magazine: Infinity,
-    tint: 0x2f3238, arc: .45,
+    tint: 0xffbb37, arc: .45,
   },
   {
     id: 'cd', name: 'CD-ROM', tier: 2,
     damage: 18, cooldown: .16, speed: 32, range: 24, magazine: 40,
-    tint: 0xc9d6dd, arc: .3,
+    tint: 0x5cffff, arc: .3,
     // Skips off its first target to a second one. Rewards firing into a pack.
     ricochet: 1, ricochetReach: 9,
   },
   {
     id: 'tape', name: 'Tape Drive', tier: 3,
     damage: 26, cooldown: .48, speed: 19, range: 20, magazine: 24,
-    tint: 0x4a4038, arc: .35,
+    tint: 0xff8662, arc: .35,
     // Punches through a line of them and unspools as it goes; the spilt tape
     // is what makes this tier worth carrying past the point its damage is beaten.
     pierce: 3,
@@ -40,7 +41,7 @@ export const WEAPONS = [
   {
     id: 'hdd', name: 'Hard Drive', tier: 4,
     damage: 38, cooldown: .55, speed: 17, range: 18, magazine: 18,
-    tint: 0x8d9299, arc: 1.9,
+    tint: 0xf989c2, arc: 1.9,
     // Lobbed, and the platter comes apart on landing. The blast is what lets it
     // answer a swarm that a bigger single hit cannot.
     blast: { radius: 2.5, damage: 16 },
@@ -48,20 +49,20 @@ export const WEAPONS = [
   {
     id: 'usb', name: 'USB Drive', tier: 5,
     damage: 50, cooldown: .3, speed: 44, range: 30, magazine: 14,
-    tint: 0x2e6f9e, arc: .08,
+    tint: 0x79afff, arc: .08,
     // Flat and fast. No arc worth the name, which is the point — this is the
     // tier you reach for when something is charging and you need it dead now.
   },
   {
     id: 'ssd', name: 'SSD', tier: 6,
     damage: 68, cooldown: .34, speed: 62, range: 34, magazine: 10,
-    tint: 0x1f6f5c, arc: .04,
+    tint: 0x32ffa2, arc: .04,
     pierce: 2,
   },
   {
     id: 'cloud', name: 'Cloud', tier: 7,
     damage: 90, cooldown: .8, speed: 15, range: 26, magazine: 6,
-    tint: 0xdfe8ef, arc: 1.1,
+    tint: 0xd4adff, arc: 1.1,
     // Slow, homing, and it rains on everything nearby when it arrives. The only
     // tier that will find a target you did not aim at.
     homing: 5.5, homingReach: 12,
@@ -97,15 +98,17 @@ export const FORMAT_BY_ID = new Map(FORMATS.map(format => [format.id, format]));
 
 // Geometry and materials are module-level and shared. A projectile mesh is
 // cloned from a prototype built on first use; nothing here allocates per shot.
-const plastic = new THREE.MeshStandardMaterial({ color: 0x2f3238, roughness: .55 });
-const metal = new THREE.MeshStandardMaterial({ color: 0xa9b0b6, roughness: .32, metalness: .75 });
-const paper = new THREE.MeshStandardMaterial({ color: 0xd8cfae, roughness: .9 });
-const platter = new THREE.MeshStandardMaterial({ color: 0xd6dde2, roughness: .12, metalness: .95 });
-const spool = new THREE.MeshStandardMaterial({ color: 0x1d1a16, roughness: .7 });
-const gold = new THREE.MeshStandardMaterial({ color: 0xc5a65b, metalness: .65, roughness: .35 });
-const pcb = new THREE.MeshStandardMaterial({ color: 0x376554, roughness: .65, metalness: .15 });
-const blue = new THREE.MeshStandardMaterial({ color: 0x376784, roughness: .42 });
-const cloudSkin = new THREE.MeshStandardMaterial({ color: 0xdbe5de, roughness: .96, emissive: 0x334b50, emissiveIntensity: .3 });
+const plastic = new THREE.MeshStandardMaterial({ color: 0x203149, roughness: .55 });
+const metal = new THREE.MeshStandardMaterial({ color: 0xb4def2, roughness: .32, metalness: .38 });
+const paper = new THREE.MeshStandardMaterial({ color: 0xfff1c6, roughness: .9 });
+const platter = new THREE.MeshStandardMaterial({ color: 0xd6dde2, roughness: .12, metalness: .52 });
+const spool = new THREE.MeshStandardMaterial({ color: 0x071922, roughness: .7 });
+const gold = new THREE.MeshStandardMaterial({ color: 0xffbc26, metalness: .65, roughness: .35 });
+const pcb = new THREE.MeshStandardMaterial({ color: 0x00835c, roughness: .65, metalness: .15 });
+const blue = new THREE.MeshStandardMaterial({ color: 0x1964cb, roughness: .42 });
+const cloudSkin = new THREE.MeshStandardMaterial({ color: 0xe8dcff, roughness: .76, emissive: 0x9363cc, emissiveIntensity: .58 });
+const stripe = new THREE.MeshStandardMaterial({color:0xff522c, roughness:.4});
+const light = new THREE.MeshBasicMaterial({color:0x58ffef, toneMapped:false});
 const unitBox = new THREE.BoxGeometry(1, 1, 1);
 const puff = new THREE.SphereGeometry(1, 14, 10);
 const discRing = new THREE.RingGeometry(.035, .25, 32);
@@ -114,11 +117,11 @@ const discColors = [];
 const discColor = new THREE.Color();
 for (let i = 0; i < discRing.attributes.position.count; i++) {
   const p = discRing.attributes.position;
-  discColor.setHSL((Math.atan2(p.getZ(i), p.getX(i)) / (Math.PI * 2) + 1) % 1, .25, .75);
+  discColor.setHSL((Math.atan2(p.getZ(i), p.getX(i)) / (Math.PI * 2) + 1) % 1, .72, .59);
   discColors.push(discColor.r, discColor.g, discColor.b);
 }
 discRing.setAttribute('color', new THREE.Float32BufferAttribute(discColors, 3));
-const discSkin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .24, metalness: .4, side: THREE.DoubleSide });
+const discSkin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .24, metalness: .25, side: THREE.DoubleSide });
 const groove = new THREE.TorusGeometry(.19, .002, 4, 32);
 groove.rotateX(Math.PI / 2);
 
@@ -128,13 +131,13 @@ function block(group, material, position, scale) {
   return object;
 }
 
-const shell = new THREE.BoxGeometry(.42, .05, .42);
+const shell = new RoundedBoxGeometry(.42,.05,.42,2,.018);
 const shutter = new THREE.BoxGeometry(.17, .022, .13);
 const label = new THREE.BoxGeometry(.26, .02, .16);
 const hub = new THREE.CylinderGeometry(.07, .07, .026, 14);
-const caseBody = new THREE.BoxGeometry(.46, .12, .30);
+const caseBody = new RoundedBoxGeometry(.46,.12,.30,2,.025);
 const reel = new THREE.CylinderGeometry(.09, .09, .13, 14);
-const driveBody = new THREE.BoxGeometry(.40, .13, .30);
+const driveBody = new RoundedBoxGeometry(.40,.13,.30,2,.025);
 const driveTop = new THREE.CylinderGeometry(.11, .11, .02, 16);
 
 function mount(group, geometry, material, position = [0, 0, 0], rotation = [0, 0, 0]) {
@@ -149,30 +152,41 @@ function mount(group, geometry, material, position = [0, 0, 0], rotation = [0, 0
 const BUILD = {
   floppy(group) {
     mount(group, shell, plastic);
-    mount(group, shutter, metal, [.12, .036, 0]);
-    mount(group, label, paper, [-.06, .036, 0]);
-    for (let i = 0; i < 3; i++) block(group, blue, [-.06, .047, -.045 + i * .035], [.18, .003, .006]);
-    block(group, spool, [.12, .05, .01], [.035, .006, .07]);
-    for (const z of [-.16, .16]) block(group, spool, [-.17, .029, z], [.024, .004, .028]);
+    mount(group, shutter, metal, [0,.027,-.135]).scale.x=1.35;
+    block(group,spool,[.055,.039,-.14],[.052,.004,.088]);
+    mount(group,label,paper,[0,.028,.084]).scale.set(1.23,1,1.28);
+    block(group,gold,[0,.04,.002],[.32,.006,.046]);
+    for(let i=0;i<3;i++) block(group,plastic,[-.025,.04,.057+.042*i],[.205,.004,.009]);
+    for(const x of [-.178,.178]) block(group,spool,[x,.027,.155],[.036,.005,.04]);
+    mount(group,hub,metal,[0,-.026,0]);
+    block(group,spool,[0,-.042,0],[.03,.006,.03]);
   },
   // Flat, mirror-bright, and it flies edge-on so the disc face catches the key.
   cd(group) {
     mount(group, discRing, discSkin);
     mount(group, groove, metal, [0, .003, 0]);
-    const ring = mount(group, groove, blue, [0, .004, 0]); ring.scale.setScalar(.62);
+    for(const scale of [.26,.35,1.27]) {
+      mount(group,groove,scale<1 ? light : paper,[0,.002,0]).scale.set(scale,2,scale);
+    }
+    mount(group,new THREE.RingGeometry(.035,.057,48),discSkin.clone(),[0,.002,0],[-Math.PI/2,0,0]).material.vertexColors=false;
   },
   tape(group) {
-    mount(group, caseBody, plastic);
+    mount(group, caseBody, stripe);
+    block(group,paper,[0,.061,0],[.42,.007,.235]);
+    block(group,plastic,[0,.064,0],[.41,.008,.19]);
     for (const x of [-.11, .11]) {
       mount(group, reel, spool, [x, .015, 0]);
       const centre = mount(group, hub, paper, [x, .087, 0]); centre.scale.set(.6, .4, .6);
       for (let i = 0; i < 3; i++) block(group, spool, [x + Math.cos(i * 2.094) * .023, .094, Math.sin(i * 2.094) * .023], [.014, .003, .014]);
     }
-    block(group, paper, [0, .066, -.115], [.34, .006, .04]);
+    block(group, gold, [0, .069, -.113], [.36,.008,.026]);
     block(group, metal, [0, .005, .151], [.15, .035, .008]);
   },
   hdd(group) {
     mount(group, driveBody, metal);
+    block(group,stripe,[0,.012,0],[.401,.026,.295]);
+    block(group,pcb,[0,-.064,0],[.355,.01,.26]);
+    for(let i=0;i<3;i++) block(group,plastic,[-.11+.1*i,-.073,0],[.08,.013,.116]);
     block(group, spool, [0, .067, 0], [.36, .008, .26]);
     const disk = mount(group, driveTop, platter, [-.035, .079, 0]); disk.scale.setScalar(1.08);
     const centre = mount(group, hub, metal, [-.035, .095, 0]); centre.scale.set(.43, .5, .43);
@@ -180,7 +194,9 @@ const BUILD = {
     for (const x of [-.175, .175]) for (const z of [-.125, .125]) block(group, spool, [x, .072, z], [.02, .008, .02]);
   },
   usb(group) {
-    block(group, blue, [-.045, 0, 0], [.32, .10, .16]);
+    mount(group,new RoundedBoxGeometry(.32,.10,.16,3,.04),blue,[-.045,0,0]);
+    mount(group,new THREE.TorusGeometry(.042,.01,6,18),metal,[-.216,0,0],[Math.PI/2,0,0]);
+    block(group,light,[.074,0,0],[.018,.101,.161]);
     block(group, metal, [.18, 0, 0], [.14, .075, .135]);
     block(group, spool, [.252, .003, 0], [.003, .047, .10]);
     for (const z of [-.035, .035]) block(group, spool, [.18, .04, z], [.038, .003, .02]);
@@ -194,8 +210,17 @@ const BUILD = {
     }
     for (let i = 0; i < 7; i++) block(group, gold, [.232, .015, -.077 + i * .024], [.04, .007, .015]);
     block(group, paper, [-.15, .048, 0], [.07, .003, .065]);
+    for(const x of [-.015,.12]) {
+      for(const z of [-.035,0,.035]) block(group,light,[x,.048,z],[.052,.005,.006]);
+    }
+    for(let i=0;i<3;i++) block(group,plastic,[-.15+i*.135,-.026,0],[.1,.03,.13]);
   },
   cloud(group) {
+    const halo = new THREE.TorusGeometry(.38,.009,6,48);
+    mount(group,halo,light,[0,.028,0],[1.24,.21,0]);
+    for(const x of [-.14,0,.14]) {
+      block(group,light,[x,-.21,0],[.028,x===0 ? .155 : .095,.028]);
+    }
     for (const [x, y, z, size] of [[-.18, 0, 0, .17], [0, .08, 0, .22], [.2, .02, 0, .16], [0, -.025, .1, .16], [0, -.025, -.1, .16]]) {
       const ball = mount(group, puff, cloudSkin, [x, y, z]); ball.scale.setScalar(size);
     }
@@ -205,16 +230,17 @@ const BUILD = {
 // Incoming formats are sheets of paper with a coloured header band. They are
 // emissive as well as lit, because a shot flying out of the fog at Jerry has to
 // be readable before it is close enough for the key light to reach it.
-const sheet = new THREE.BoxGeometry(.34, .022, .26);
+const sheet = new RoundedBoxGeometry(.38,.04,.36,1,.016);
 
 function buildPage(format, group) {
   const canvas = document.createElement('canvas');
   canvas.width = 128; canvas.height = 128;
   const c = canvas.getContext('2d');
   const tint = '#' + new THREE.Color(format.tint).getHexString();
-  c.fillStyle = '#e8e1cc'; c.fillRect(0, 0, 128, 128);
-  c.fillStyle = tint; c.fillRect(0, 0, 128, 37);
-  c.fillStyle = '#17261e'; c.font = 'bold 26px monospace'; c.fillText(format.name, 9, 28);
+  c.fillStyle = '#fff5d7'; c.fillRect(0, 0, 128, 128);
+  c.fillStyle = '#082b37'; c.fillRect(0,0,128,42);
+  c.fillStyle = tint; c.fillRect(0,40,128,6);
+  c.font = 'bold 36px monospace'; c.fillText(format.name, 17, 33);
   c.fillStyle = '#737c6d';
   if (format.id === 'xls' || format.id === 'csv') {
     for (let x = 12; x < 120; x += 25) c.fillRect(x, 49, 2, 65);
@@ -229,6 +255,7 @@ function buildPage(format, group) {
   }
   c.fillStyle = '#fff5df'; c.beginPath(); c.moveTo(104, 128); c.lineTo(104, 104); c.lineTo(128, 104); c.fill();
   const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
+  block(group,new THREE.MeshBasicMaterial({color:format.tint,toneMapped:false}),[0,0,0],[.407,.03,.39]);
   mount(group, sheet, new THREE.MeshStandardMaterial({
     map,
     color: 0xffffff,

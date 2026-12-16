@@ -76,8 +76,8 @@ const SEPARATION = 1.3;   // how hard they push each other apart when they bunch
 // than a Compsognathus's entire head and lost inside a Stegosaurus's.
 const glowGeometry = new THREE.SphereGeometry(1, 12, 10);
 const barGeometry = new THREE.PlaneGeometry(1.5, .16);
-const barBack = new THREE.MeshBasicMaterial({ color: 0x14100c, transparent: true, opacity: .75, depthTest: false });
-const barFill = new THREE.MeshBasicMaterial({ color: 0xc9634a, depthTest: false });
+const barBack = new THREE.MeshBasicMaterial({ color: 0x072329, transparent: true, opacity: .92, depthTest: false, depthWrite: false });
+const barFill = new THREE.MeshBasicMaterial({ color: 0xff613a, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
 
 const muzzlePoint = new THREE.Vector3();
 
@@ -97,7 +97,7 @@ export function createEnemies(scene, kit) {
     // life at zero scale; every shot is announced by it swelling.
     const glow = new THREE.Mesh(
       glowGeometry,
-      new THREE.MeshBasicMaterial({ color: format.tint, transparent: true, opacity: .85 }),
+      new THREE.MeshBasicMaterial({ color: format.tint, transparent: true, opacity: .85, toneMapped: false, blending: THREE.AdditiveBlending }),
     );
     glow.position.set(...rig.muzzle);
     glow.scale.setScalar(.0001);
@@ -107,6 +107,7 @@ export function createEnemies(scene, kit) {
     bar.position.y = rig.barHeight ? rig.barHeight / rig.group.scale.y : traits.bar;
     rig.group.add(bar);
     const back = new THREE.Mesh(barGeometry, barBack);
+    back.scale.set(1.07,1.6,1);
     back.renderOrder = 10;
     bar.add(back);
     const fill = new THREE.Mesh(barGeometry, barFill);
@@ -263,7 +264,7 @@ export function createEnemies(scene, kit) {
         ? 1 - enemy.timer / traits.charge.windup
         : 0;
     rig.body.rotation.z = THREE.MathUtils.lerp(rig.body.rotation.z, winding * traits.rear, .2) + enemy.lean * .04;
-    enemy.glow.scale.setScalar(Math.max(winding * winding * traits.glow, .0001));
+    enemy.glow.scale.setScalar(Math.max(winding * winding * traits.glow * 1.65, .0001));
     enemy.glow.material.opacity = .3 + winding * .6;
   }
 
@@ -402,7 +403,7 @@ export function createEnemies(scene, kit) {
       enemy.fill.scale.x = Math.max(ratio, .0001);
       enemy.fill.position.x = -(1 - ratio) * .75;
       enemy.bar.visible = ratio < 1;
-      if (camera) enemy.bar.quaternion.copy(camera.quaternion);
+      if (camera) enemy.bar.quaternion.copy(rig.group.quaternion).invert().multiply(camera.quaternion);
     }
   }
 

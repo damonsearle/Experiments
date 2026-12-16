@@ -4,17 +4,19 @@ import { mesh, link, leaf, batchParts } from './geometry.js';
 
 const box = new THREE.BoxGeometry(1, 1, 1);
 const rock = new THREE.DodecahedronGeometry(1, 1);
-const wood = new THREE.MeshStandardMaterial({ color: 0x82715a, roughness: .94 });
+const wood = new THREE.MeshStandardMaterial({ color: 0xde9052, roughness: .94 });
 const endgrain = new THREE.MeshStandardMaterial({ color: 0xa4946d, roughness: 1 });
-const moss = new THREE.MeshStandardMaterial({ color: 0x52663b, roughness: 1 });
-const stone = new THREE.MeshStandardMaterial({ color: 0x737568, roughness: .96, flatShading: true });
+const moss = new THREE.MeshStandardMaterial({ color: 0x72a831, roughness: 1 });
+const topsoil = new THREE.MeshStandardMaterial({color:0x92bb45,roughness:1});
+topsoil.map = surfaceMap('stone',102);
+const stone = new THREE.MeshStandardMaterial({ color: 0x597277, roughness: .96, flatShading: true });
 
 export function surfaceMap(kind, seed = 7) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 256;
   const c = canvas.getContext('2d');
   const random = noise(seed);
-  c.fillStyle = kind === 'wood' ? '#9a886a' : '#929481';
+  c.fillStyle = kind === 'wood' ? '#f9c78c' : '#c1d5c5';
   c.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 2000; i++) {
     c.fillStyle = random() < .5 ? 'rgba(31,26,18,.12)' : 'rgba(231,215,172,.12)';
@@ -62,6 +64,13 @@ export function buildPlatform(spot, mudMaterial) {
   group.position.set(spot.x, 0, spot.z);
   const { radius: r, height: h } = spot;
   if (spot.kind === 'board') {
+    const collar = new THREE.CylinderGeometry(r,r*.98,.15,40);
+    mesh(group,collar,stone,[0,h-.2,0]);
+    const line = new THREE.MeshBasicMaterial({ color:0xffba44 });
+    for(let i=0;i<16;i++) {
+      const a=i*Math.PI/8;
+      mesh(group,box,line,[Math.sin(a)*r,h-.2,Math.cos(a)*r],[.45,.055,.045],[0,a,0]);
+    }
     // Actual circular decking: the chord of each plank follows the collider.
     for (let z = -r + .18; z < r; z += .32) {
       const half = Math.sqrt(Math.max(0, r * r - z * z));
@@ -78,7 +87,10 @@ export function buildPlatform(spot, mudMaterial) {
       const a = i * Math.PI / 3;
       mesh(group, rock, i % 2 ? moss : stone, [Math.cos(a) * r * .7, .15, Math.sin(a) * r * .7], [r * .35, h * .28, r * .3], [0, a, .15]);
     }
-    mesh(group, rock, moss, [-r * .12, h * .93, .1], [r * .66, .07, r * .58]);
+    for (let i=0; i<8; i++) {
+      const a=2.4*i;
+      mesh(group,rock,i%3 ? topsoil : moss,[Math.cos(a)*r*.41,h*.93,Math.sin(a)*r*.37],[r*.28,.14,r*.23],[.09,a,.16]);
+    }
   } else {
     const geometry = new THREE.CylinderGeometry(r, r * .94, h + .5, 48, 7);
     const p = geometry.attributes.position;
@@ -90,22 +102,19 @@ export function buildPlatform(spot, mudMaterial) {
     }
     geometry.computeVertexNormals();
     mesh(group, geometry, mudMaterial, [0, (h - .5) / 2, 0]);
+    mesh(group,new THREE.CylinderGeometry(r*1.015,r*.99,.17,32),topsoil,[0,h-.082,0]);
+    for (let i=0; i<38; i++) {
+      const a=2.4*i, d=r*(.58+.36*Math.sin(i*9));
+      mesh(group,rock,i%3 ? moss : topsoil,[Math.cos(a)*d,h-.01,Math.sin(a)*d],[.27,.022,.17],[0,a,0]);
+    }
     for (let i = 0; i < 12; i++) {
       const a = i * Math.PI / 6;
       mesh(group, rock, i % 3 ? moss : stone, [Math.cos(a) * r * .98, .05, Math.sin(a) * r * .98], [.3, .15, .24], [0, a, 0]);
     }
-    const cap = new THREE.RingGeometry(r * .86, r * .99, 48);
-    cap.rotateX(-Math.PI / 2);
-    const capPosition = cap.attributes.position;
-    for (let i = 0; i < capPosition.count; i++) {
-      const a = Math.atan2(capPosition.getZ(i), capPosition.getX(i));
-      if (Math.hypot(capPosition.getX(i), capPosition.getZ(i)) < r * .9) {
-        const variation = .92 + Math.sin(a * 7) * .07;
-        capPosition.setX(i, capPosition.getX(i) * variation);
-        capPosition.setZ(i, capPosition.getZ(i) * variation);
-      }
+    for (let i = 0; i < 28; i++) {
+      const a = i*2.4;
+      mesh(group,rock,i%3 ? moss : stone,[Math.cos(a)*r*.97,h*.8,Math.sin(a)*r*.97],[.2,h*(.18+.16*Math.sin(a*5)),.29],[0,-a,.16]);
     }
-    mesh(group, cap, moss, [0, h + .003, 0]);
     for (let i = 0; i < 9; i++) {
       const a = i * 2.4;
       const from = [Math.cos(a) * r * .98, h - .04, Math.sin(a) * r * .98];
@@ -118,18 +127,45 @@ export function buildPlatform(spot, mudMaterial) {
   return group;
 }
 
-export function dressTerrain(scene, { radius, obstacles, lean }) {
+// Cut gaps into the broad canopy blades and paint a central rib. One shared
+// alpha-tested texture gives a serrated silhouette without modelling pinnae.
+function palmMap() {
+  const canvas=document.createElement('canvas');
+  canvas.width=128; canvas.height=256;
+  const c=canvas.getContext('2d');
+  c.fillStyle='#e5ffba';
+  c.fillRect(61,0,6,256);
+  for (let i=0; i<20; i++) {
+    const y=i*13;
+    for(const sign of [-1,1]) {
+      c.fillStyle=sign>0 ? '#fcffd2' : '#98eabc';
+      c.beginPath();
+      c.moveTo(64,y);
+      c.lineTo(64+sign*64,y+14);
+      c.lineTo(64+sign*63,y+24);
+      c.lineTo(64,y+14);
+      c.fill();
+    }
+  }
+  const map=new THREE.CanvasTexture(canvas);
+  map.colorSpace=THREE.SRGBColorSpace;
+  return map;
+}
+
+export function dressTerrain(scene, { radius, obstacles, lean, wet }) {
   const random = noise(83);
   const group = new THREE.Group();
-  const wet = new THREE.MeshStandardMaterial({ color: 0x536351, roughness: .18, metalness: .25 });
-  const silt = new THREE.MeshStandardMaterial({ color: 0x514c37, roughness: .95 });
+  const silt = new THREE.MeshStandardMaterial({ color: 0x394335, roughness: .95 });
   const puddle = new THREE.CircleGeometry(1, 32);
   puddle.rotateX(-Math.PI / 2);
+  const rim = new THREE.MeshBasicMaterial({ color: 0x5cceac });
+  const lily = new THREE.CircleGeometry(1, 16, .17, Math.PI * 2 - .34);
+  lily.rotateX(-Math.PI / 2);
   // Flat shallow pools are decoration, not invisible pits in the movement mesh.
-  for (let i = 0; i < (lean ? 15 : 25); i++) {
+  for (let i = 0; i < (lean ? 26 : 46); i++) {
     const a = random() * Math.PI * 2, d = 4 + random() * (radius - 5);
     const x = Math.cos(a) * d, z = Math.sin(a) * d;
-    const size = .6 + random() * 1.25;
+    const size = 1.2 + random() * 1.65;
     if (obstacles.some(o => Math.hypot(x - o.x, z - o.z) < o.radius + size + .5)) continue;
     const geometry = puddle.clone();
     const p = geometry.attributes.position;
@@ -139,29 +175,64 @@ export function dressTerrain(scene, { radius, obstacles, lean }) {
       p.setX(v, p.getX(v) * wobble); p.setZ(v, p.getZ(v) * wobble);
     }
     mesh(group, geometry, silt, [x, .002, z], [size * 1.08, 1, size * .59]);
-    mesh(group, geometry, wet, [x, .006, z], [size, 1, size * .53]);
+    mesh(group, geometry, rim, [x, .005, z], [size*1.012, 1, size*.54]);
+    mesh(group, geometry, wet, [x, .009, z], [size, 1, size * .53]);
+    for (let j=0; j<4; j++) {
+      const w = .09 + random()*.18;
+      mesh(group, lily, moss, [x+size*(random()-.5), .018+j*.004, z+size*.52*(random()-.5)], [w,1,w], [0,random()*6,0]);
+    }
   }
-  const lily = new THREE.CircleGeometry(1, 16, .17, Math.PI * 2 - .34);
-  lily.rotateX(-Math.PI / 2);
   for (let i = 0; i < (lean ? 40 : 80); i++) {
     const a = random() * Math.PI * 2, d = radius + 4.6 + random() * 6;
     const size = .18 + random() * .33;
-    mesh(group, lily, moss, [Math.cos(a) * d, -.24, Math.sin(a) * d], [size, 1, size * .8], [0, a, 0]);
+    mesh(group, lily, moss, [Math.cos(a) * d, -.435, Math.sin(a) * d], [size, 1, size * .8], [0, a, 0]);
+  }
+  const grass = new THREE.MeshStandardMaterial({color:0x83b53e,side:THREE.DoubleSide});
+  const blade = new THREE.ConeGeometry(.055,.33,3);
+  for (let i=0;i<(lean ? 125 : 260);i++) {
+    const a=random()*6.28,d=2+random()*radius;
+    const x=Math.cos(a)*d,z=Math.sin(a)*d;
+    if (obstacles.some(o=>Math.hypot(o.x-x,o.z-z)<o.radius)) continue;
+    for(let j=-2;j<=2;j++) {
+      const scale=.45+random();
+      mesh(group,blade,j%2 ? moss : grass,[x+j*.08,.11*scale,z+random()*.2],[1,scale,1],[random()*.5,a,-j*.32]);
+    }
   }
   // Rooted tree ferns beyond the playable rim establish a layered wetland.
-  const frond = leaf(2.6, .22, .55);
-  const foliage = new THREE.MeshStandardMaterial({ color: 0x506441, roughness: 1, side: THREE.DoubleSide });
-  for (let i = 0; i < (lean ? 13 : 20); i++) {
-    const a = i * Math.PI * 2 / (lean ? 13 : 20) + random() * .17;
+  const frond = leaf(3.7, .45, 1.05);
+  const foliage = new THREE.MeshStandardMaterial({ color: 0x209064, map:palmMap(), alphaTest:.48, roughness: 1, side: THREE.DoubleSide });
+  const shoots = foliage.clone();
+  shoots.color.setHex(0x8bc235);
+  for (let i = 0; i < (lean ? 22 : 38); i++) {
+    const a = i * Math.PI * 2 / (lean ? 22 : 38) + random() * .17;
+    if (Math.cos(a-.18)>.972) continue;
     const d = radius + 6 + random() * 7;
-    const x = Math.cos(a) * d, z = Math.sin(a) * d, h = 3.5 + random() * 3.5;
-    const trunk = new THREE.CylinderGeometry(.17, .42, h, 9, 5);
+    const x = Math.cos(a) * d, z = Math.sin(a) * d, h = 4.5 + random() * 8;
+    const trunk = new THREE.CylinderGeometry(.31, .64, h, 9, 5);
     mesh(group, trunk, wood, [x, h / 2 - .4, z], [1, 1, 1], [0, 0, .06]);
     for (let root = 0; root < 5; root++) {
       const ra = root * Math.PI * 2 / 5;
       link(group, wood, [x, .7, z], [x + Math.cos(ra) * 1.4, -.42, z + Math.sin(ra) * 1.4], .13);
     }
-    for (let f = 0; f < 9; f++) mesh(group, frond, foliage, [x - h * .06, h - .5, z], [1, 1, 1], [.16, f * Math.PI * 2 / 9 + a, 0]);
+    for (let f = 0; f < 15; f++) {
+      const leafMesh = mesh(group, frond, f<10 ? foliage : shoots, [x-h*.06,h-.49,z]);
+      leafMesh.rotation.set(f<10 ? .22+random()*.33 : -.45, f*2.4+a, 0, 'YXZ');
+      leafMesh.scale.z = .72+random()*.6;
+    }
+    for (let v=0;v<4;v++) {
+      const vx=x-h*.06+Math.cos(v*1.6)*1.8, vz=z+Math.sin(v*1.6)*1.8;
+      link(group,moss,[vx,h-.1,vz],[vx+.25,h*(.4+random()*.3),vz],.033);
+    }
+  }
+  // Smaller palms, mangrove roots and boulders bridge the gap to the lagoon.
+  for (let i=0; i<(lean ? 54 : 92); i++) {
+    const a=i*2.4, d=radius+3+random()*14;
+    const x=Math.cos(a)*d,z=Math.sin(a)*d,h=.7+random()*2.4;
+    mesh(group,rock,i%3 ? stone : moss,[x,-.3,z],[2.8,h*.72,2.4],[.2,a,0]);
+    for(let f=0; f<9; f++) {
+      const branch=mesh(group,frond,f%3 ? foliage : shoots,[x,h*.4-.2,z],[.8,1.3,.5+random()*.5]);
+      branch.rotation.set(-random()*.55,f*2.4+a,.2,'YXZ');
+    }
   }
   // Fallen timber stays outside the fighting floor.
   for (let i = 0; i < 9; i++) {
@@ -175,5 +246,8 @@ export function dressTerrain(scene, { radius, obstacles, lean }) {
     group.add(log);
   }
   batchParts(group);
+  for (const child of group.children) {
+    if (child.material === wet || child.material === rim) child.castShadow = false;
+  }
   scene.add(group);
 }

@@ -3,7 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0e1512" />
+    <meta name="theme-color" content="#032326" />
+    <link rel="preload" as="image" href="./swamp.png" />
+    <link rel="stylesheet" href="./src/style.css" />
     <title>Jerry vs the Prehistoric Data Swamp</title>
   </head>
   <body>
@@ -20,69 +22,64 @@
     </div>
 
     <header class="chrome top">
-      <p class="mark">Jerry vs the <em>Data Swamp</em></p>
-      <p class="stage">Milestone 5 — structure</p>
+      <div class="health">
+        <div>Integrity <strong id="hp">100</strong></div>
+        <span class="health-track"><span id="health-fill"></span></span>
+      </div>
+      <div class="wave"><strong id="wave"></strong><span id="readout"></span></div>
+      <button id="hold" aria-label="Pause game">Ⅱ</button>
     </header>
 
-    <div id="start" role="dialog" aria-label="Start">
-      <p class="verdict start-title">Jerry vs the <em>Data Swamp</em></p>
-      <p class="blurb">
-        The wildlife attacks by hurling file formats. Throw storage media back —
-        the older the data the safer it is to carry, the newer it is the harder it hits.
-      </p>
-      <ul class="brief">
-        <li><span class="by-key"><kbd>WASD</kbd> run · mouse to look · click to throw · <kbd>Space</kbd> to jump</span>
-            <span class="by-tap">Left stick moves · swipe the right side to look</span></li>
-        <li><span class="by-key"><kbd>1</kbd>–<kbd>7</kbd> or scroll to swap storage · <kbd>IJKL</kbd> look · <kbd>F</kbd> throw</span>
-            <span class="by-tap">Hold Throw and drag to aim · Jump to hop · tap a chip to swap storage</span></li>
-        <li>Jumping clears shots fired along the ground. Not the ones dropped from above.</li>
-      </ul>
-      <p class="hint"><span class="by-key">Click to begin and capture mouse · Esc to pause</span><span class="by-tap">Tap to begin</span></p>
-      <nav class="model-menu" aria-label="Model viewer">
-        <a href="?view=jerry">View Jerry</a>
-        <a href="?view=enemies">View enemies</a>
-        <a href="?view=weapons">View weapons</a>
-      </nav>
+    <div id="start" class="overlay shown" role="dialog" aria-label="Start">
+      <main class="menu">
+        <h1><span>Jerry vs the</span><img src="./title.svg" alt="Data Swamp"></h1>
+        <div class="actions">
+          <button class="primary" id="play" disabled>Loading…</button>
+          <button class="secondary instructions">
+            <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M8 4h16c4 0 5 7 6 13s-4 6-8 0H10c-4 6-9 6-8 0S4 4 8 4Z M10 7v7m-3.5-3.5h7M21 12h1m2-3h1"/></svg>
+            How to play
+          </button>
+        </div>
+        <nav class="model-menu" aria-label="Model room">
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6.5 12 1l10 5.5v11L12 23 2 17.5Z M2 6.5 12 12l10-5.5M12 12v11"/></svg>Model room</span>
+          <a href="?view=jerry">Jerry</a><a href="?view=enemies">Enemies</a><a href="?view=weapons">Weapons</a>
+        </nav>
+      </main>
     </div>
-
+    <dialog id="guide" aria-labelledby="how">
+      <h2 id="how">How to play</h2>
+      <p>Survive ten waves of dinosaurs hurling files. Throw storage media back. Newer tech hits harder, but only floppies last forever.</p>
+      <dl class="by-key">
+        <dt>Move</dt><dd>W A S D</dd>
+        <dt>Look</dt><dd>Mouse or I J K L</dd>
+        <dt>Throw</dt><dd>Click or F</dd>
+        <dt>Jump</dt><dd>Space</dd>
+        <dt>Swap</dt><dd>1–7 or scroll</dd>
+        <dt>Pause</dt><dd>Esc or P</dd>
+      </dl>
+      <p class="by-tap">Move with your left thumb. Swipe on the right to look. Hold Throw and drag to aim. Tap a storage icon to switch.</p>
+      <p>Jump over ground shots and watch for attacks from above. Grab coffee to restore integrity.</p>
+      <form method="dialog"><button class="primary">Got it</button></form>
+    </dialog>
     <p id="banner" role="status"></p>
-
-    <div id="pause" role="status">
-      <p class="verdict">Paused</p>
-      <p class="hint"><span class="by-key">Click to resume and capture mouse · any key for free cursor</span><span class="by-tap">Tap to resume</span></p>
-      <nav class="model-menu" aria-label="Model viewer">
-        <a href="?view=jerry">View Jerry</a>
-        <a href="?view=enemies">View enemies</a>
-        <a href="?view=weapons">View weapons</a>
+    <div id="pause" class="overlay" role="dialog" aria-label="Paused">
+      <h2>Paused</h2>
+      <button class="primary" id="resume">Resume</button>
+      <button class="secondary instructions">How to play</button>
+      <nav class="model-menu" aria-label="Model room">
+        <span>Model room</span>
+        <a href="?view=jerry">Jerry</a><a href="?view=enemies">Enemies</a><a href="?view=weapons">Weapons</a>
       </nav>
     </div>
-
-    <div id="over" role="status">
-      <p class="verdict">Data loss</p>
-      <p class="hint">Jerry has been comprehensively overwritten.</p>
-      <button type="button" class="again" id="again">Restore from backup</button>
-      <p class="hint by-key">or press <kbd>R</kbd></p>
+    <div id="over" class="overlay" role="status">
+      <h2>Data loss</h2>
+      <p>Jerry has been comprehensively overwritten.</p>
+      <button class="primary" id="again">Restore from backup</button>
+      <span class="by-key">or press R</span>
     </div>
-
     <footer class="chrome bottom">
-      <ul class="keys">
-        <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</li>
-        <li><span class="mouse">Mouse</span> look</li>
-        <li><span class="mouse">Click</span> throw</li>
-        <li><kbd>Space</kbd> jump <span class="note">— clears ground shots</span></li>
-        <li><kbd>1</kbd>–<kbd>7</kbd> <span class="mouse">Scroll</span> swap</li>
-        <li><kbd>Esc</kbd> pause</li>
-      </ul>
-
-      <ol class="tiers" id="tiers" aria-label="Storage tiers"></ol>
-
-      <div class="health" aria-label="Jerry's integrity">
-        <span class="health-label">Integrity</span>
-        <span class="health-track"><span class="health-fill" id="health-fill"></span></span>
-      </div>
-      <p class="readout" id="readout">—</p>
+      <ol id="tiers" aria-label="Storage tiers"></ol>
     </footer>
-
     <script type="module" src="/src/entry.js"></script>
   </body>
 </html>

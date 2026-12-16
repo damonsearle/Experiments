@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-import { noise } from '../creature/hide.js';
+import { createLagoon } from './lagoon.js';
 import { createFlora } from './flora.js';
 import { createRuins } from './ruins.js';
 import { groundGeometry, buildPlatform, dressTerrain } from './terrain.js';
@@ -21,99 +21,15 @@ const WATER_Y = -.45;
    variation comes from platforms sitting on top of it instead.
    -------------------------------------------------------------------------- */
 
-// Rippled tannin water. Generated rather than loaded, like every other surface
-// in the game, so there is still nothing to fetch at boot.
-function waterMaps(seed) {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const context = canvas.getContext('2d');
-  const random = noise(seed);
-
-  context.fillStyle = '#808080';
-  context.fillRect(0, 0, size, size);
-
-  // Overlapping soft rings read as scum and slow surface ripple once they are
-  // scrolling against each other.
-  for (let i = 0; i < 70; i++) {
-    const x = random() * size;
-    const y = random() * size;
-    const radius = 8 + random() * 46;
-    const wash = context.createRadialGradient(x, y, 0, x, y, radius);
-    const strength = .06 + random() * .12;
-    wash.addColorStop(0, `rgba(255,255,255,${strength})`);
-    wash.addColorStop(.55, `rgba(255,255,255,0)`);
-    wash.addColorStop(.8, `rgba(0,0,0,${strength * .7})`);
-    wash.addColorStop(1, 'rgba(0,0,0,0)');
-    context.fillStyle = wash;
-    context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(7, 7);
-  return texture;
-}
-
-function mudMap(seed) {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const context = canvas.getContext('2d');
-  const random = noise(seed);
-
-  // The map carries the whole colour, because a material that has both a `map`
-  // and a `color` multiplies them — two mid greens make one near-black, which
-  // is exactly what happened to the mud flat the first time round.
-  context.fillStyle = '#807558';
-  context.fillRect(0, 0, size, size);
-  for (let i = 0; i < 260; i++) {
-    const radius = 4 + random() * 34;
-    const tint = random() < .5 ? '90,80,48' : '48,60,40';
-    context.save();
-    context.translate(random() * size, random() * size);
-    const blob = context.createRadialGradient(0, 0, 0, 0, 0, radius);
-    blob.addColorStop(0, `rgba(${tint},${.06 + random() * .16})`);
-    blob.addColorStop(1, `rgba(${tint},0)`);
-    context.fillStyle = blob;
-    context.fillRect(-radius, -radius, radius * 2, radius * 2);
-    context.restore();
-  }
-
-  // Fine grit and broken sediment lines sit below the broad moss patches.
-  for (let i = 0; i < 3500; i++) {
-    context.fillStyle = random() < .5 ? 'rgba(39,34,23,.13)' : 'rgba(197,183,134,.16)';
-    context.fillRect(random() * size, random() * size, .5 + random() * 1.4, .5 + random() * 1.1);
-  }
-  context.strokeStyle = 'rgba(41,37,26,.17)'; context.lineWidth = .6;
-  for (let i = 0; i < 80; i++) {
-    const x = random() * size, y = random() * size;
-    context.beginPath(); context.moveTo(x, y);
-    context.lineTo(x + random() * 8 - 4, y + 3);
-    context.lineTo(x + random() * 8 - 4, y + 7); context.stroke();
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(9, 9);
-  return texture;
-}
-
 export function createArena(scene, { lean = false } = {}) {
-  scene.background = new THREE.Color(0x121a15);
-  // Thicker than M1's. The fog is doing real work now: it hides where the mud
-  // flat ends and stops the ruins reading as props sitting on a disc. Any denser
-  // and the far side of the arena stops being readable, which matters more —
-  // you have to be able to see a Stegosaurus winding up from across the map.
-  scene.fog = new THREE.FogExp2(0x1b2a20, .019);
-
-  /* ------------------------------------------------------------------ light */
+  scene.background = new THREE.Color(0x247273);
+  scene.fog = new THREE.FogExp2(0x51a4a0, .016);
+  const lagoon = createLagoon(scene, WATER_Y);
 
   // Broadly neutral key with coloured fill. A coloured key flattens Jerry's tan
   // hide to a silhouette, which is the mistake the first game made.
-  const key = new THREE.DirectionalLight(0xfff2dc, 2.6);
-  key.position.set(14, 22, 10);
+  const key = new THREE.DirectionalLight(0xffe0a6, 2.35);
+  key.position.set(19, 17, 7);
   key.castShadow = true;
   // Halved on phones. Because the shadow camera already travels with Jerry and
   // covers only ±15 units, 1024 there still lands more texels per metre than a
@@ -136,66 +52,27 @@ export function createArena(scene, { lean = false } = {}) {
   scene.add(key);
   scene.add(key.target);
 
-  scene.add(new THREE.HemisphereLight(0x8aa483, 0x1d2413, 1.1));
+  scene.add(new THREE.HemisphereLight(0xc5eeff, 0x538383, 1.78));
 
-  const bounce = new THREE.DirectionalLight(0x5f7d4e, .45);
+  const bounce = new THREE.DirectionalLight(0x91efff, 1.25);
   bounce.position.set(-10, 4, -12);
   scene.add(bounce);
 
-  // The volcano, expressed only as the warm rim it throws back at everything.
-  //
-  // §5 asked for it glowing on the horizon, and that turns out to be impossible
-  // with this camera: at ~31 degrees down and a 45 degree field, the visible
-  // band stops several degrees *below* the horizontal, so the sky and the
-  // horizon are never on screen at any distance. A mountain tall enough to see
-  // is a mountain above the top of the frame. The light is the part that
-  // survives, and it is the part that was doing the work anyway.
-  const emberLight = new THREE.DirectionalLight(0xff7a2e, .5);
-  emberLight.position.set(-40, 9, -52);
-  scene.add(emberLight);
+  const rim = new THREE.DirectionalLight(0xff9c48, 1.15);
+  rim.position.set(32, 7, 2);
+  scene.add(rim);
 
-  /* ------------------------------------------------------------------ water */
-
-  const waterGeometry = new THREE.PlaneGeometry(190, 190, 60, 60);
-  waterGeometry.rotateX(-Math.PI / 2);
-  const waterMaterial = new THREE.MeshStandardMaterial({
-    color: 0x46543a,
-    roughness: .22,
-    metalness: .1,
-    bumpMap: waterMaps(7),
-    bumpScale: .35,
-  });
-
-  // The ripple runs on the GPU. Doing it in JS meant rewriting nearly four
-  // thousand vertices and re-uploading the buffer every single frame, for a
-  // surface that is mostly hidden behind the reeds — by far the largest
-  // per-frame cost in the scene, and all of it avoidable. Normals are left
-  // alone deliberately: the bump map is what actually sells the water, and
-  // recomputing them would put the whole cost straight back.
-  let waterUniforms = null;
-  waterMaterial.onBeforeCompile = shader => {
-    shader.uniforms.uTime = { value: 0 };
-    shader.vertexShader = `uniform float uTime;\n${shader.vertexShader}`.replace(
-      '#include <begin_vertex>',
-      `#include <begin_vertex>
-       transformed.y += sin(position.x * 0.18 + uTime * 0.9) * 0.10
-                      + sin(position.z * 0.23 - uTime * 0.7) * 0.08;`,
-    );
-    waterUniforms = shader.uniforms;
-  };
-
-  const water = new THREE.Mesh(waterGeometry, waterMaterial);
-  water.position.y = WATER_Y;
-  water.receiveShadow = true;
-  scene.add(water);
-
-  /* -------------------------------------------------------------- the flat */
+  const earth = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'floor.png');
+  earth.colorSpace = THREE.SRGBColorSpace;
+  earth.anisotropy = lean ? 2 : 8;
+  earth.wrapS = earth.wrapT = THREE.MirroredRepeatWrapping;
+  earth.repeat.set(6,6);
 
   // Stops just past the reeds so the water ring is actually visible from inside
   // the arena rather than being a plane nobody ever sees.
   const ground = new THREE.Mesh(
     groundGeometry(ARENA_RADIUS),
-    new THREE.MeshStandardMaterial({ roughness: .93, metalness: 0, map: mudMap(3), bumpMap: mudMap(31), bumpScale: .055, vertexColors: true }),
+    new THREE.MeshStandardMaterial({ roughness: .93, metalness: 0, map: earth, bumpMap: earth, bumpScale: .025, vertexColors: true }),
   );
   ground.receiveShadow = true;
   scene.add(ground);
@@ -209,7 +86,7 @@ export function createArena(scene, { lean = false } = {}) {
   const props = new THREE.Group();
   scene.add(props);
 
-  const mudMaterial = new THREE.MeshStandardMaterial({ roughness: .96, map: mudMap(11) });
+  const mudMaterial = new THREE.MeshStandardMaterial({ roughness: .96, color: 0x885540, flatShading: true });
 
   const layout = [
     { x: 6, z: -4, radius: 2.4, height: 1, kind: 'bank' },
@@ -229,7 +106,14 @@ export function createArena(scene, { lean = false } = {}) {
 
   /* ------------------------------------------------------------------- spores */
 
-  const SPORES = 260;
+  const SPORES = lean ? 70 : 150;
+  const light = document.createElement('canvas');
+  light.width = light.height = 64;
+  const ink = light.getContext('2d');
+  const glow = ink.createRadialGradient(32,32,0,32,32,32);
+  for (const [radius, tint] of [[0,'white'],[.14,'#feffbc'],[.26,'#aaff6baa'],[1,'#53ffd600']]) glow.addColorStop(radius,tint);
+  ink.fillStyle = glow;
+  ink.fillRect(0,0,64,64);
   const sporePositions = new Float32Array(SPORES * 3);
   const sporeDrift = new Float32Array(SPORES);
   for (let i = 0; i < SPORES; i++) {
@@ -241,10 +125,10 @@ export function createArena(scene, { lean = false } = {}) {
   const sporeGeometry = new THREE.BufferGeometry();
   sporeGeometry.setAttribute('position', new THREE.BufferAttribute(sporePositions, 3));
   const spores = new THREE.Points(sporeGeometry, new THREE.PointsMaterial({
-    color: 0xcfe0b0,
-    size: .11,
+    map: new THREE.CanvasTexture(light), blending: THREE.AdditiveBlending,
+    size: .25,
     transparent: true,
-    opacity: .5,
+    opacity: .78,
     depthWrite: false,
   }));
   scene.add(spores);
@@ -253,7 +137,7 @@ export function createArena(scene, { lean = false } = {}) {
   // planter reads that list to avoid growing ferns through it.
   const ruins = createRuins(scene, { obstacles });
   createFlora(scene, { radius: ARENA_RADIUS, obstacles, lean });
-  dressTerrain(scene, { radius: ARENA_RADIUS, obstacles, lean });
+  dressTerrain(scene, { radius: ARENA_RADIUS, obstacles, lean, wet: lagoon.water });
 
   /* -------------------------------------------------------------------- api */
 
@@ -278,11 +162,7 @@ export function createArena(scene, { lean = false } = {}) {
     elapsed += dt;
     ruins.update(dt);
 
-    if (waterUniforms) waterUniforms.uTime.value = elapsed;
-
-    // Scroll the scum across the surface, slower than the waves so the two do
-    // not lock together into an obviously repeating pattern.
-    water.material.bumpMap.offset.set(elapsed * .012, elapsed * .008);
+    lagoon.update(dt);
 
     spores.rotation.y = elapsed * .015;
     const sporeArray = sporeGeometry.attributes.position.array;
@@ -295,7 +175,7 @@ export function createArena(scene, { lean = false } = {}) {
     // Carry the shadow camera with Jerry. Light and target move as a pair so the
     // sun direction is unchanged and only the covered area moves.
     if (focus) {
-      key.position.set(focus.x + 14, 22, focus.z + 10);
+      key.position.set(focus.x + 19, 17, focus.z + 7);
       key.target.position.set(focus.x, 0, focus.z);
       key.target.updateMatrixWorld();
     }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { noise } from '../creature/hide.js';
 import { batchParts, leaf, mesh, link } from './geometry.js';
 
-const leafMaterial = new THREE.MeshStandardMaterial({ color: 0x71834e, roughness: .91, side: THREE.DoubleSide });
+const leafMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .91, side: THREE.DoubleSide });
 
 function fernGeometry() {
   const plant = new THREE.Group();
@@ -53,16 +53,16 @@ function horsetailGeometry() {
 function cycadGeometry() {
   const plant = new THREE.Group();
   mesh(plant, new THREE.CylinderGeometry(.11, .18, .55, 9), leafMaterial, [0, .27, 0]);
-  const blade = leaf(.95, .065, .2);
-  for (let i = 0; i < 11; i++) mesh(plant, blade, leafMaterial, [0, .5, 0], [1, 1, 1], [-.28, i * Math.PI * 2 / 11, 0]);
+  const blade = leaf(1.17, .15, .36);
+  for (let i = 0; i < 11; i++) mesh(plant, blade, leafMaterial, [0, .5, 0]).rotation.set(-.28, i * Math.PI * 2 / 11, 0, 'YXZ');
   batchParts(plant);
   return plant.children[0].geometry;
 }
 
 function reedGeometry() {
   const plant = new THREE.Group();
-  const blade = leaf(1.5, .045, .13);
-  for (let i = 0; i < 5; i++) mesh(plant, blade, leafMaterial, [0, 0, 0], [1, 1, .7 + i * .12], [-1.05 - i * .07, i * 2.4, 0]);
+  const blade = leaf(1.65, .074, .19);
+  for (let i = 0; i < 5; i++) mesh(plant, blade, leafMaterial, [0, 0, 0], [1, 1, .7 + i * .12]).rotation.set(-1.05 - i * .07, i * 2.4, 0, 'YXZ');
   link(plant, leafMaterial, [0, 0, 0], [.1, 1.65, 0], .018);
   mesh(plant, new THREE.CapsuleGeometry(.048, .22, 3, 6), leafMaterial, [.1, 1.58, 0]);
   batchParts(plant);
@@ -75,9 +75,9 @@ export function createFlora(scene, { radius, obstacles, lean = false }) {
   const color = new THREE.Color();
   const planted = [];
   const types = [
-    { make: fernGeometry, count: 145, size: .85, inner: .47, outer: 1.04 },
+    { make: fernGeometry, count: 175, size: 1.06, inner: .32, outer: 1.04 },
     { make: horsetailGeometry, count: 110, size: .9, inner: .7, outer: 1.1 },
-    { make: cycadGeometry, count: 38, size: 1.3, inner: .76, outer: 1.14 },
+    { make: cycadGeometry, count: 80, size: 1.65, inner: .66, outer: 1.14 },
     { make: reedGeometry, count: 235, size: 1, inner: 1.02, outer: 1.17 },
   ];
   for (const type of types) {
@@ -95,7 +95,7 @@ export function createFlora(scene, { radius, obstacles, lean = false }) {
       placer.scale.set(size, size * (.85 + random() * .3), size);
       placer.updateMatrix();
       plants.setMatrixAt(used, placer.matrix);
-      plants.setColorAt(used++, color.setHSL(.19 + random() * .055, .2 + random() * .15, .54 + random() * .2));
+      plants.setColorAt(used++, color.set([0x2ea978,0x157358,0x7eb72f,0x95cf47,0x438b36][Math.floor(random()*5)]));
     }
     plants.count = used;
     plants.castShadow = plants.receiveShadow = true;

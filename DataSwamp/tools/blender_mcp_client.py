@@ -15,7 +15,7 @@ async def main():
                 result = await session.call_tool('get_scene_info', {'user_prompt': 'Inspect Data Swamp enemy models'})
             else:
                 result = await session.call_tool('execute_blender_code', {
-                    'code': Path(sys.argv[1]).read_text(),
+                    'code': f"__file__ = {str(Path(sys.argv[1]).resolve())!r}\n" + Path(sys.argv[1]).read_text(encoding="utf-8"),
                     'user_prompt': 'can you use blender to make better versions of the enemies for the data swamp game? install and use the blender mcp',
                 })
             for content in result.content:

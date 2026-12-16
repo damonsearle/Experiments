@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { traceWorld, enemyBounds } from './collision.js';
+import { createSparks } from '../scene/sparks.js';
 import { projectileMesh } from './weapons.js';
 
 // Enemy volleys retain their readable ground-level lanes; player shots fly in 3D.
@@ -18,10 +19,11 @@ const bounds = new THREE.Box3();
 
 // Spilt tape lying on the mud. Shared geometry, pooled meshes, and a material per patch
 // because each one fades on its own clock.
-const trailGeometry = new THREE.CircleGeometry(1, 20);
+const trailGeometry = new THREE.RingGeometry(.66, 1, 40);
 
 export function createProjectiles(scene, { capacity = 200 } = {}) {
   const live = [];
+  const sparks = createSparks(scene);
   const trails = [];
   const idle = new Map();
   const idleTrails = [];
@@ -46,7 +48,7 @@ export function createProjectiles(scene, { capacity = 200 } = {}) {
     let mesh = idleTrails.pop();
     if (!mesh) {
       mesh = new THREE.Mesh(trailGeometry, new THREE.MeshBasicMaterial({
-        color: 0x2a2118,
+        color: 0xff704e,
         transparent: true,
         depthWrite: false,
       }));
@@ -137,6 +139,7 @@ export function createProjectiles(scene, { capacity = 200 } = {}) {
   return {
     live,
     trails,
+    burst: sparks.burst,
 
     // `faction` decides what the shot is allowed to hit: 'player' shots look for hostiles,
     // 'enemy' shots look for Jerry. Nothing collides with its own side.
@@ -145,6 +148,7 @@ export function createProjectiles(scene, { capacity = 200 } = {}) {
       const mesh = take(spec);
       mesh.visible = true;
       mesh.position.set(x, y, z);
+      mesh.rotation.set(.55,0,0);
       live.push({
         spec,
         faction,
@@ -164,6 +168,7 @@ export function createProjectiles(scene, { capacity = 200 } = {}) {
     },
 
     clear() {
+      sparks.clear();
       for (let i = live.length - 1; i >= 0; i--) retire(live[i], i);
       for (let i = trails.length - 1; i >= 0; i--) {
         trails[i].mesh.visible = false;
@@ -175,6 +180,7 @@ export function createProjectiles(scene, { capacity = 200 } = {}) {
     // Player throws sweep through 3D body volumes and terrain between frames.
     // Enemy volleys retain their XZ dodge lanes. Damage belongs to the caller.
     update(dt, { hostiles, player, hit, hurtPlayer, arena = { obstacles: [] } }) {
+      sparks.update(dt);
       for (let i = trails.length - 1; i >= 0; i--) {
         const patch = trails[i];
         patch.life -= dt;
@@ -237,6 +243,9 @@ export function createProjectiles(scene, { capacity = 200 } = {}) {
           }
         }
 
+        if (done || struckSomething) {
+          sparks.burst(shot.x, shot.y, shot.z, spec.tint, spec.blast ? 35 : 10);
+        }
         if (done) {
           // A drive that lands on nothing still comes apart.
           if (spec.blast && !struckSomething) shrapnel(shot, hostiles, hit, null);
@@ -248,6 +257,7 @@ export function createProjectiles(scene, { capacity = 200 } = {}) {
         // actual trajectory so the crosshair and impact agree at every pitch.
         const t = shot.travelled / spec.range;
         shot.mesh.position.set(shot.x, shot.y + (shot.faction === 'enemy' ? Math.sin(t * Math.PI) * (spec.arc ?? .45) : 0), shot.z);
+        sparks.burst(shot.x, shot.mesh.position.y, shot.z, shot.faction === 'enemy' ? 0xff673a : spec.tint, 1);
         shot.mesh.rotation.y += shot.spin * dt * 6;
         shot.mesh.rotation.z += shot.spin * dt * 2.5;
       }

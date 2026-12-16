@@ -4,7 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createJerry } from './creature/jerry.js';
 import { createBlenderDinoKit, ENEMY_IDS } from './creature/blender-dinos.js';
 import { ARSENAL, projectileMesh } from './game/weapons.js';
-import './style.css';
+import { storageIcon } from './ui/storage.js';
 import './viewer.css';
 
 const names = ['Compsognathus', 'Dilophosaurus', 'Stegosaurus', 'Pteranodon', 'Triceratops', 'Ankylosaurus', 'Tyrannosaurus rex'];
@@ -21,7 +21,7 @@ let enemies, jerry;
 
 document.body.className = 'model-viewer';
 document.body.innerHTML = `
-  <header class="viewer-header"><a href="./" class="viewer-brand">Data <em>Swamp</em><span>Model room</span></a><a class="viewer-back" href="./">← Back to game</a></header>
+  <header class="viewer-header"><a href="./" class="viewer-brand"><img src="./title.svg" alt="Data Swamp"><span>Model room</span></a><a class="viewer-back" href="./">← Back to game</a></header>
   <main class="viewer-layout">
     <aside class="viewer-sidebar">
       <p class="viewer-eyebrow">Collection</p>
@@ -34,7 +34,7 @@ document.body.innerHTML = `
         <label><input type="checkbox" id="animate"> Animate</label>
         <label><input type="checkbox" id="wireframe"> Wireframe</label>
       </div>
-      <p class="viewer-note">The same models used in the game.</p>
+      <p class="viewer-note">Use ← and → to browse. Press R to reset the camera.</p>
     </aside>
     <section class="viewer-stage" aria-label="Interactive model preview">
       <canvas id="model-canvas" aria-label="3D model — drag to rotate, scroll to zoom" tabindex="0"></canvas>
@@ -54,7 +54,18 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#182421');
+const studio = document.createElement('canvas');
+studio.width = studio.height = 512;
+const ctx = studio.getContext('2d');
+const gradient = ctx.createRadialGradient(256,250,12,256,250,345);
+gradient.addColorStop(0,'#226462');
+gradient.addColorStop(1,'#041923');
+ctx.fillStyle = gradient;
+ctx.fillRect(0,0,512,512);
+ctx.fillStyle = '#8eebd21a';
+for(let x=0; x<512; x+=16) for(let y=0;y<512;y+=16) ctx.fillRect(x,y,1,1);
+scene.background = new THREE.CanvasTexture(studio);
+scene.background.colorSpace = THREE.SRGBColorSpace;
 const pmrem = new THREE.PMREMGenerator(renderer);
 const room = new RoomEnvironment();
 const environment = pmrem.fromScene(room, .04);
@@ -70,8 +81,18 @@ key.shadow.camera.right = key.shadow.camera.top = 8;
 key.shadow.normalBias = .025;
 scene.add(key);
 const rim = new THREE.DirectionalLight(0x8bcbd0, 2); rim.position.set(-4, 3, -4); scene.add(rim);
-const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 80), new THREE.MeshStandardMaterial({color:0x253832,roughness:.94}));
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 80), new THREE.MeshStandardMaterial({color:0x0c3543,roughness:.69}));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1, .98, .065, 80),
+  new THREE.MeshStandardMaterial({color:0x0a2429}));
+plinth.rotation.x = Math.PI / 2;
+plinth.position.z = -.033;
+floor.add(plinth);
+for (const [r,w,color] of [[.98,.008,0x3cdbb6],[.91,.002,0x257e75],[.66,.002,0x257e75]]) {
+  const ring = new THREE.Mesh(new THREE.RingGeometry(r-w,r,96),new THREE.MeshBasicMaterial({color,toneMapped:false}));
+  ring.position.z = .0004;
+  floor.add(ring);
+}
 const camera = new THREE.PerspectiveCamera(38, 1, .001, 1000);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.autoRotateSpeed = 1.1;
@@ -109,6 +130,7 @@ async function getModel(entry, kind) {
     enemies ??= createBlenderDinoKit(); await enemies.ready; rig = enemies[entry.id].spawn();
   } else {
     const group = projectileMesh(entry.spec);
+    group.rotation.x = .74;
     // Projectile prototypes are shared by gameplay; keep inspection materials independent.
     group.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); });
     rig = {group};
@@ -133,7 +155,7 @@ async function select(index) {
     const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
     display.position.set(-center.x, -box.min.y, -center.z);
     radius = size.length() / 2; focusHeight = size.y / 2;
-    floor.scale.setScalar(Math.max(size.x, size.z) * .85);
+    floor.scale.setScalar(radius * 1.12);
     floor.position.y = -.015 * radius;
     setView(); wireframe();
     status.textContent = kind === 'enemies' && enemies.failed.has(entry.id) ? 'Blender model unavailable — showing original.' : '';
@@ -151,7 +173,16 @@ function showCategory(kind, updateUrl = true) {
   document.title = `${kind === 'jerry' ? 'Jerry' : kind === 'enemies' ? 'Enemies' : 'Weapons'} · Data Swamp model room`;
   for (const button of document.querySelectorAll('[data-category]')) button.setAttribute('aria-pressed',String(button.dataset.category === kind));
   $('.viewer-list').replaceChildren(...catalog[kind].map((entry,i) => {
-    const button=document.createElement('button');button.textContent=entry.name;button.addEventListener('click',()=>select(i));return button;
+    const button = document.createElement('button');
+    if (entry.spec) button.append(storageIcon(entry.spec));
+    else if (kind === 'enemies') {
+      const badge = document.createElement('span');
+      badge.textContent = formats[i];
+      button.append(badge);
+    }
+    button.append(entry.name);
+    button.addEventListener('click',()=>select(i));
+    return button;
   }));
   select(0);
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import './style.css';
+import { storageIcon } from './ui/storage.js';
 import { createArena } from './scene/arena.js';
 import { createPlayer } from './game/player.js';
 import { createInput } from './game/input.js';
@@ -23,6 +23,10 @@ const startPanel = document.querySelector('#start');
 const pausePanel = document.querySelector('#pause');
 const bannerPanel = document.querySelector('#banner');
 const againButton = document.querySelector('#again');
+const play = document.querySelector('#play');
+const guide = document.querySelector('#guide');
+const waveLabel = document.querySelector('#wave');
+const hp = document.querySelector('#hp');
 const tierList = document.querySelector('#tiers');
 
 // A phone is assumed to be the tighter budget: fewer pixels and a smaller shadow
@@ -58,6 +62,10 @@ dinoKit.ready.then(() => {
   enemyStatus.textContent = dinoKit.failed.size
     ? 'Some wildlife models could not load; using the original versions.' : '';
 });
+Promise.all([player.rig.ready, dinoKit.ready]).then(() => {
+  play.disabled = false;
+  play.textContent = 'Play game';
+}).catch(() => { play.textContent = 'Load failed'; });
 const enemies = createEnemies(scene, dinoKit);
 
 const pickups = createPickups(scene);
@@ -146,10 +154,10 @@ const tierChips = ARSENAL.map((weapon, index) => {
   const item = document.createElement('li');
   item.className = 'tier';
 
-  const swatch = document.createElement('span');
-  swatch.className = 'tier-swatch';
-  swatch.style.background = `#${weapon.tint.toString(16).padStart(6, '0')}`;
-  item.append(swatch);
+  item.style.setProperty('--tint', '#' + weapon.tint.toString(16).padStart(6, '0'));
+  item.title = weapon.name;
+  item.setAttribute('aria-label', weapon.name);
+  item.append(storageIcon(weapon));
 
   const key = document.createElement('span');
   key.className = 'tier-key';
@@ -231,6 +239,8 @@ function updateHud(dt) {
   if (sinceReadout < .12) return;
   sinceReadout = 0;
 
+  hp.textContent = Math.ceil(player.hp);
+  healthFill.style.backgroundColor = player.hp <= 30 ? '#ff6956' : '';
   healthFill.style.transform = `scaleX(${(player.hp / player.maxHp).toFixed(3)})`;
 
   for (const chip of tierChips) {
@@ -241,9 +251,9 @@ function updateHud(dt) {
   }
 
   const standing = enemies.list.filter(enemy => enemy.alive).length;
-  readout.textContent =
-    `targets ${standing}  shots ${String(projectiles.live.length).padStart(2)}  ` +
-    `${player.grounded ? 'grounded' : 'airborne'}`;
+  const wave = waves.state.index + Number(waves.state.phase === 'breather' && !waves.state.cleared);
+  waveLabel.textContent = `Wave ${wave} / ${waves.total}`;
+  readout.textContent = waves.state.cleared ? 'Cleared' : `${standing} hostile${standing === 1 ? '' : 's'}`;
 }
 
 // Returning false leaves the cache standing, so walking over coffee at full
@@ -252,7 +262,10 @@ function collect(pickup) {
   const taken = pickup.kind === 'health'
     ? player.heal(HEALTH_AMOUNT)
     : player.give(pickup.weapon, pickup.weapon.magazine);
-  if (taken) audio.pickup();
+  if (taken) {
+    projectiles.burst(pickup.x, .85, pickup.z, pickup.weapon?.tint ?? 0xff593c, 24);
+    audio.pickup();
+  }
   return taken;
 }
 
@@ -271,13 +284,17 @@ function restart() {
   projectiles.clear();
   pickups.reset();
   waves.reset();
+  sinceReadout = 1;
+  announced = '';
   resetControls();
   cameraRig.reset(player.group.position);
 }
 
 function begin() {
-  if (started || !player.rig.loaded || !dinoKit.loaded) return;
+  if (started || guide.open || !player.rig.loaded || !dinoKit.loaded) return;
   started = true;
+  sinceReadout = 1;
+  document.activeElement?.blur();
   resetControls();
   startPanel.classList.remove('shown');
   // The gesture that dismissed the panel is the one that lets mobile browsers
@@ -285,11 +302,11 @@ function begin() {
   audio.unlock();
 }
 
-startPanel.classList.add('shown');
-startPanel.addEventListener('pointerdown', event => {
-  if (event.target.closest('a')) return;
-  event.preventDefault();
-  event.stopPropagation();
+for (const button of document.querySelectorAll('.instructions')) {
+  button.addEventListener('click', () => guide.showModal());
+}
+
+play.addEventListener('click', event => {
   begin();
   if (event.pointerType === 'mouse') input.lock();
 });
@@ -300,6 +317,7 @@ function setPaused(on) {
   // means two things to dismiss.
   if (on && (!started || !player.alive)) return;
   paused = on;
+  document.activeElement.blur();
   pausePanel.classList.toggle('shown', paused);
   // Let go of the throw, or Jerry resumes mid-burst having never released it.
   resetControls();
@@ -313,7 +331,8 @@ addEventListener('pointerlockchange', () => {
 });
 
 addEventListener('keydown', event => {
-  if (event.repeat || event.code === 'Tab' || event.target.closest?.('a, button, input, select')) return;
+  if (guide.open || event.repeat || event.code === 'Tab') return;
+  if (event.target.closest?.('a, button, input, select') && ['Space','Enter'].includes(event.code)) return;
   // "Press any key to begin" has to mean any key, including the ones that do
   // something else once the game is running.
   if (!started) {
@@ -326,10 +345,8 @@ addEventListener('keydown', event => {
   else if (paused) setPaused(false);
 });
 
-pausePanel.addEventListener('pointerdown', event => {
-  if (event.target.closest('a')) return;
-  event.preventDefault();
-  event.stopPropagation();
+document.querySelector('#hold').addEventListener('click', () => setPaused(true));
+document.querySelector('#resume').addEventListener('click', event => {
   setPaused(false);
   if (event.pointerType === 'mouse') input.lock();
 });
@@ -342,15 +359,12 @@ addEventListener('visibilitychange', () => {
 });
 addEventListener('blur', () => { resetControls(); setPaused(true); });
 
-// There is no R key on a phone, so the panel itself is the button.
 // Only the button restarts, not the whole overlay. The overlay covers the
 // screen, so making all of it a restart target meant every stray click was one.
-againButton.addEventListener('pointerdown', event => {
-  event.preventDefault();
-  event.stopPropagation();
+againButton.addEventListener('click', () => {
+  againButton.blur();
   restart();
 });
-overPanel.addEventListener('pointerdown', event => event.preventDefault());
 
 /* ------------------------------------------------------------------------ loop */
 
@@ -368,11 +382,7 @@ function frame() {
     return;
   }
 
-  if (!started) {
-    player.rig.update();
-    renderer.render(scene, camera);
-    return;
-  }
+  if (!started) return;
 
   input.sample();
   cameraRig.look(input.lookDelta.x + input.lookRate.x * dt * 1.8,
